@@ -28,6 +28,20 @@
 
   apply(fallbackUrl, '2.8.19', null);
 
+  function applyNativeDownload(platform, asset, version, tag) {
+    const heroButton = document.getElementById('hero-' + platform);
+    const downloadButton = document.getElementById('download-' + platform);
+    if (!heroButton || !downloadButton) return;
+    heroButton.href = downloadButton.href = asset.browser_download_url;
+    const heroVersion = heroButton.closest?.('.hero-choice')?.querySelector('.hero-requirements span');
+    if (heroVersion) heroVersion.textContent = 'Free · Version ' + version;
+    const card = downloadButton.closest?.('.download-card');
+    const cardVersion = card?.querySelector('.download-specs span:last-child');
+    if (cardVersion) cardVersion.textContent = 'v' + version + (Number.isFinite(asset.size) && asset.size > 0 ? ' · ' + (platform === 'android' ? (asset.size / 1e6).toFixed(1) : Math.round(asset.size / 1e6)) + ' MB' : '');
+    const allFiles = card?.querySelector('.download-other');
+    if (allFiles) allFiles.href = 'https://github.com/waterme1on7r-byte/Droply/releases/tag/' + tag;
+  }
+
   async function refreshLatestRelease() {
     try {
       const response = await fetch('https://api.github.com/repos/waterme1on7r-byte/Droply/releases/latest', {
@@ -46,6 +60,11 @@
       // never replace a working link with an Intel-only download or a 404.
       if (!asset) return;
       apply(url, version, asset.size);
+      for (const [platform, name] of [['win', 'Droply-Setup-' + version + '.exe'], ['android', 'Droply-Android-' + version + '.apk']]) {
+        const expected = releaseBase + release.tag_name + '/' + name;
+        const match = release.assets.find(item => item?.name === name && item.browser_download_url === expected);
+        if (match) applyNativeDownload(platform, match, version, release.tag_name);
+      }
     } catch (_) {
       // Offline/rate-limited/API blocked: the known published Universal DMG remains usable.
     }

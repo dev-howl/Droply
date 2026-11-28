@@ -25,7 +25,9 @@ async function simulate(response, navigator = { platform: 'MacIntel' }) {
     'mac-download-status': element(),
     'hero-mac-version': element(),
     'mac-release-version': element(),
-    'mac-universal-size': element()
+    'mac-universal-size': element(),
+    'hero-win': element('old-win'), 'download-win': element('old-win'),
+    'hero-android': element('old-android'), 'download-android': element('old-android')
   };
   const calls = [];
   runInNewContext(js, {
@@ -108,5 +110,17 @@ test('offline and rate-limited browsers keep direct published Universal download
     const { elements: e } = await simulate(response);
     assert.equal(e['hero-mac'].href, stable);
     assert.equal(e['download-mac'].href, stable);
+  }
+});
+
+test('published Universal, Windows and Android assets refresh all six download buttons', async () => {
+  const base = 'https://github.com/waterme1on7r-byte/Droply/releases/download/v2.8.20/';
+  const names = ['Droply-2.8.20-universal.dmg', 'Droply-Setup-2.8.20.exe', 'Droply-Android-2.8.20.apk'];
+  const { elements: e } = await simulate({ ok: true, json: async () => ({
+    tag_name: 'v2.8.20', assets: names.map(name => ({ name, browser_download_url: base + name, size: 10000000 }))
+  }) });
+  for (const [i, platform] of ['mac','win','android'].entries()) {
+    assert.equal(e['hero-' + platform].href, base + names[i]);
+    assert.equal(e['download-' + platform].href, base + names[i]);
   }
 });

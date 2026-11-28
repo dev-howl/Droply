@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['.github/release-request.json']
 permissions:
   contents: read
 jobs:
@@ -50,6 +52,23 @@ jobs:
       - name: Verify macOS app bundles contain their startup files
         if: runner.os == 'macOS'
         run: node scripts/verify-mac-packages.js dist
+      - name: Build and verify production Universal Mac installer
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CSC_LINK" ]; then unset CSC_LINK CSC_KEY_PASSWORD; fi
+          if [ -z "$APPLE_ID" ]; then unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; fi
+          npx electron-builder --config .github/universal-mac-release.build.cjs --mac --universal --publish never
+          node .github/verify-universal-mac-release.cjs dist-universal-release
+          cd dist-universal-release
+          shasum -a 256 Droply-*-universal.dmg > SHA256SUMS-Universal-Mac.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Droply-${{ matrix.os }}
@@ -60,6 +79,8 @@ jobs:
             dist/*.zip
             dist/*.blockmap
             dist/latest*.yml
+            dist-universal-release/Droply-*-universal.dmg
+            dist-universal-release/SHA256SUMS-Universal-Mac.txt
   build-android:
     runs-on: ubuntu-latest
     steps:
@@ -100,13 +121,13 @@ jobs:
         working-directory: android
         shell: bash
         run: |
-          version=${GITHUB_REF_NAME#v}
+          version=$(node -p "require('../package.json').version")
           bash ./gradlew :app:assembleRelease -PdroplyNewInstall=true -PdroplyVersion="$version" --no-daemon
       - name: Verify and stage Android APK
         shell: bash
         run: |
           set -euo pipefail
-          version=${GITHUB_REF_NAME#v}
+          version=$(node -p "require('./package.json').version")
           apk=android/app/build/outputs/apk/release/app-release.apk
           test -s "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
@@ -123,12 +144,15 @@ jobs:
           if-no-files-found: error
           path: release-assets/*
   release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: [build-desktop, build-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: Droply-*
@@ -147,20 +171,42 @@ jobs:
           done
           test -f release-assets/latest.yml
           test -f release-assets/latest-mac.yml
-          test -n "$(find release-assets -maxdepth 1 -name 'Droply-Android-*.apk' -print -quit)"
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          test -s "release-assets/Droply-$version-universal.dmg"
+          test -s "release-assets/Droply-Setup-$version.exe"
+          test -s "release-assets/Droply-Android-$version.apk"
+          (cd release-assets && sha256sum -c SHA256SUMS-Universal-Mac.txt && sha256sum -c SHA256SUMS-Android.txt)
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            test "$(node -p "require('./.github/release-request.json').version")" = "$version"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release $tag already exists; refusing to overwrite published assets."
+              exit 1
+            fi
+          else
+            test "$GITHUB_REF_NAME" = "$tag"
+          fi
           cat > release-notes.md <<'NOTES'
           ## What's included
 
           - Windows installer and in-app update metadata
-          - Intel and Apple silicon macOS installers and in-app update metadata (macOS 12 or later)
+          - Native Universal macOS installer for Apple silicon and Intel, plus architecture-specific update assets (macOS 12 or later)
+          - macOS close-to-menu-bar with the Droply teardrop, right-aligned branding, and original notification chimes
           - Android release APK for Android 10 and later
 
           The Android APK appears as **Droply (New)**, installs alongside the older Android app, and has a separate device identity. Keep both apps installed until you have added your friends to the new installation. This preserves the existing app and its device data.
 
           Web app and UI updates are available at https://waterme1on7r-byte.github.io/Droply/app/ .
           NOTES
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release-assets/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" release-assets/* --draft --title "DROPLY $GITHUB_REF_NAME" --notes-file release-notes.md
+            gh release create "$tag" release-assets/* --target "$GITHUB_SHA" --draft --title "DROPLY $tag" --notes-file release-notes.md
+          fi
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            # Promote only after every platform asset has uploaded and passed verification.
+            for asset in "Droply-$version-universal.dmg" "Droply-Setup-$version.exe" "Droply-Android-$version.apk"; do
+              gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$asset"
+            done
+            gh release edit "$tag" --draft=false --latest
           fi
