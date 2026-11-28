@@ -49,9 +49,19 @@ jobs:
           APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
         run: |
           # An empty CSC_LINK is interpreted as a certificate file path.
-          if [ -z "${CSC_LINK:-}" ]; then unset CSC_LINK CSC_KEY_PASSWORD; fi
+          if [ -z "${CSC_LINK:-}" ]; then
+            if [ "$RUNNER_OS" = "macOS" ]; then echo "::warning::No Apple Developer ID signing identity configured. Native macOS automatic updates are unavailable for this build."; fi
+            unset CSC_LINK CSC_KEY_PASSWORD
+          fi
           if [ -z "${APPLE_ID:-}" ]; then unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; fi
           npx electron-builder --publish never
+          if [ "$RUNNER_OS" = "macOS" ] && [ -n "${CSC_LINK:-}" ]; then
+            for bundle in dist/mac*/Droply.app; do
+              test -d "$bundle"
+              codesign --verify --deep --strict "$bundle"
+              codesign -dv --verbose=4 "$bundle" 2>&1 | grep -q '^Authority=Developer ID Application:'
+            done
+          fi
       - name: Verify macOS app bundles contain their startup files
         if: runner.os == 'macOS'
         run: node scripts/verify-mac-packages.js dist
@@ -70,6 +80,13 @@ jobs:
           if [ -z "$APPLE_ID" ]; then unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; fi
           npx electron-builder --config .github/universal-mac-release.build.cjs --mac --universal --publish never
           node .github/verify-universal-mac-release.cjs dist-universal-release
+          if [ -n "${CSC_LINK:-}" ]; then
+            for bundle in dist-universal-release/mac*/Droply.app; do
+              test -d "$bundle"
+              codesign --verify --deep --strict "$bundle"
+              codesign -dv --verbose=4 "$bundle" 2>&1 | grep -q '^Authority=Developer ID Application:'
+            done
+          fi
           cd dist-universal-release
           shasum -a 256 Droply-*-universal.dmg > SHA256SUMS-Universal-Mac.txt
           cp Droply-*-universal.dmg SHA256SUMS-Universal-Mac.txt ../dist/

@@ -1,18 +1,15 @@
 // GitHub feed is embedded by electron-builder; never ship a GitHub token to clients.
 function createUpdater({ app, platform = process.platform, showDialog, getUpdater, isBusy,
-  canInstall = async () => ({ ok: true }), openRelease = async () => {},
+  canInstall = async () => ({ ok: true }),
   prepareForInstall = () => {}, recoverInstall = async () => {},
   onStatus = () => {}, log = () => {}, retryDelayMs = 1500 }) {
   let updater, running = false, ready = false, approved = false, installing = false, version = '', installTimer, retryTimer;
   const message = (message, detail = '', buttons = ['OK']) => showDialog({ title: 'DROPLY updates', message, detail, buttons });
-  const validVersion = v => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v);
-  async function manualInstall(reason) {
-    onStatus({ text: 'Automatic installation unavailable. Download the installer instead.' });
-    const choice = await message('Install Droply manually', reason + (platform === 'darwin'
-      ? ' Download the Universal DMG, quit Droply (including the menu bar icon), then replace Droply.app in Applications. Do not uninstall or clear its data.'
-      : ' Download the Windows installer, quit Droply and run the installer over the existing installation. Do not uninstall or clear its data.'),
-    ['Open release', 'Later']);
-    if (choice.response === 0 && validVersion(version)) await openRelease(version);
+  async function unavailable(reason, manual = true) {
+    onStatus({ text: 'Automatic update unavailable. ' + reason });
+    // Never send users to a website or instruct them to move application files.
+    // A blocked update stays visible in Settings; the current app is untouched.
+    if (manual) await message('Automatic update unavailable', reason + ' Your current version and data are unchanged.');
   }
   async function installationFailed(error) {
     if (!installing) return;
@@ -21,10 +18,10 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
     clearTimeout(installTimer);
     clearTimeout(retryTimer);
     log('update installation failed', error);
-    onStatus({ text: 'Update installation did not complete. Try again or download the installer.' });
+    onStatus({ text: 'Update installation did not complete. Try again in Droply.' });
     try {
       await recoverInstall();
-      await manualInstall('The installer did not complete successfully.');
+      await message('Could not install the update', 'Droply could not complete the installation. Try Check for updates again. Your current version and data are unchanged.');
     } catch (e) { log('update recovery failed', e); }
   }
   function deferUntilIdle() {
@@ -44,7 +41,7 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
     const eligibility = await canInstall();
     if (!eligibility.ok) {
       approved = false;
-      return manualInstall(eligibility.reason);
+      return unavailable(eligibility.reason);
     }
     // Eligibility checks can take time. Never close during a newly started transfer.
     if (await isBusy()) return deferUntilIdle();
@@ -101,7 +98,7 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
       if (ready && !approved) {
         if (!manual) return;
         const eligibility = await canInstall();
-        if (!eligibility.ok) return await manualInstall(eligibility.reason);
+        if (!eligibility.ok) return await unavailable(eligibility.reason, manual);
         const choice = await message(`DROPLY ${version} is ready`, 'Update now? Droply will install and reopen automatically after any active transfers finish.', ['Update', 'Later']);
         if (choice.response !== 0) return;
         approved = true;
@@ -114,7 +111,7 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
       }
       version = result.updateInfo.version;
       const eligibility = await canInstall();
-      if (!eligibility.ok) return await manualInstall(eligibility.reason);
+      if (!eligibility.ok) return await unavailable(eligibility.reason, manual);
       const choice = await message(`DROPLY ${version} is available`, 'Droply will download and install the update, then reopen automatically. Any active transfers will finish first.', ['Update', 'Later']);
       if (choice.response !== 0) return;
       approved = true;
@@ -128,7 +125,7 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
       approved = false;
       clearTimeout(retryTimer); retryTimer = undefined;
       onStatus({ text: 'Could not complete the update. Try again.' });
-      if (manual || wasApproved) await message('Could not complete the update.', 'Check your connection and try again. If installation still fails, download the installer from the Droply website.');
+      if (manual || wasApproved) await message('Could not complete the update.', 'Check your connection and try Check for updates again in Droply.');
     } finally { running = false; }
   }
   function start() {

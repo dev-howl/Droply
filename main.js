@@ -425,7 +425,7 @@ function start() {
       if (!isMac) return { ok: true };
       const bundle = path.resolve(app.getPath('exe'), '../../..');
       if (!bundle.endsWith('.app') || bundle.startsWith('/Volumes/'))
-        return { ok: false, reason: 'Move Droply to Applications before installing updates.' };
+        return { ok: false, reason: 'Droply is running from a disk image or a temporary location. Automatic updates require a permanent installed copy.' };
       try {
         const exec = require('util').promisify(require('child_process').execFile);
         const { stderr } = await exec('/usr/bin/codesign', ['-dv', '--verbose=4', bundle], { timeout: 10000 });
@@ -434,10 +434,9 @@ function start() {
         return { ok: true };
       } catch (e) {
         log('macOS automatic update signing check', e.message);
-        return { ok: false, reason: 'This Mac build is not Developer ID signed. macOS cannot install its updates automatically.' };
+        return { ok: false, reason: 'This Mac build is missing the Developer ID signature required for automatic updates. A signed Droply release is required.' };
       }
     },
-    openRelease: version => shell.openExternal('https://github.com/waterme1on7r-byte/Droply/releases/tag/v' + version),
     prepareForInstall: () => { installingUpdate = true; },
     recoverInstall: async () => {
       installingUpdate = false;
