@@ -48,7 +48,11 @@ const iconPath = () => app.isPackaged ? path.join(process.resourcesPath, iconFil
 
 let desktop, tray, quitting = false, installingUpdate = false, activeTransferCount = 0;
 const isMac = process.platform === 'darwin';
-const macNotifications = isMac ? require('./mac-sounds').createMacNotifications({ Notification, log, onClick: showMainWindow }) : null;
+const macSounds = isMac ? require('./mac-sounds').createMacSounds({
+  log,
+  player: app.isPackaged ? path.join(process.resourcesPath, 'droply-default-output') : path.join(__dirname, 'build', 'droply-default-output'),
+  resources: app.isPackaged ? process.resourcesPath : path.join(__dirname, 'build', 'mac-notification-sounds')
+}) : null;
 const keepInMenuBar = () => isMac || desktop.settings.tray;
 let win, profile = { id: crypto.randomUUID(), name: '', avatar: '' };
 async function showMainWindow() {
@@ -175,20 +179,21 @@ ipcMain.handle('save-friends', (e, x) => { if (fromUI(e)) { social = cleanSocial
 ipcMain.on('notify', (e, kind, body) => {
   const categories = { friend: 'friendNotifications', accepted: 'friendNotifications', incoming: 'incomingNotifications', completed: 'completedNotifications' };
   if (!fromUI(e) || typeof kind !== 'string' || !Object.hasOwn(categories, kind) || typeof body !== 'string' || !desktop.settings[categories[kind]]) return;
-  if (isMac) {
+  if (isMac && desktop.settings.sounds) void macSounds.play(kind);
+  if (Notification.isSupported()) {
     const titles = { friend: 'Friend request', accepted: 'Friend request accepted', incoming: 'File transfer request', completed: 'File transfer finished' };
-    void macNotifications.send(kind, titles[kind], body.slice(0, 240), !!desktop.settings.sounds);
-  } else if (Notification.isSupported()) {
-    new Notification({ title: 'DROPLY', body: body.slice(0, 240), silent: true }).show();
+    const notice = new Notification({ title: isMac ? titles[kind] : 'DROPLY', body: body.slice(0, 240), silent: true });
+    if (isMac) notice.on('click', showMainWindow);
+    notice.show();
   }
 });
-// Preview through macOS notification delivery, not direct audio playback.
+// Preview is independent of Notification Center permission.
 let lastSoundPreview = 0;
 ipcMain.handle('test-notification-sound', async e => {
   if (!fromUI(e) || !isMac) return { ok: false, reason: 'Sound preview unavailable' };
   if (Date.now() - lastSoundPreview < 1000) return { ok: false, reason: 'Please try again shortly.' };
   lastSoundPreview = Date.now();
-  return macNotifications.send('completed', 'Droply sound test', 'This is a notification sound preview.', true, true);
+  return macSounds.play('completed');
 });
 ipcMain.on('copy', (e, text) => { if (fromUI(e) && typeof text === 'string' && CODE_RE.test(text)) clipboard.writeText(text); });
 ipcMain.handle('copy-image', (e, dataUrl) => {
@@ -462,7 +467,7 @@ if (gotLock) app.whenReady().then(() => { startupTrace('app.whenReady resolved')
 app.on('second-instance', showMainWindow);
 app.on('activate', showMainWindow);
 app.on('window-all-closed', () => { if (!installingUpdate) app.quit(); });
-app.on('will-quit', () => macNotifications?.dispose());
+app.on('will-quit', () => macSounds?.dispose());
 // Quitting mid-transfer: don't leave half-written files in Downloads
 app.on('before-quit', () => {
   quitting = true;

@@ -1,4 +1,6 @@
-// Generate original chimes as PCM assets for macOS Notification Center.
+// Original chimes and dedicated macOS Default Output playback.
+const { execFile } = require('node:child_process');
+const path = require('node:path');
 const tones = Object.freeze({
   friend: [[659.25,0,.19],[783.99,.13,.24]],
   accepted: [[523.25,0,.19],[659.25,.105,.20],[783.99,.22,.30]],
@@ -34,53 +36,36 @@ function renderChime(kind) {
     pcm.writeInt16LE(Math.round(pcm.readInt16LE(i) * 14500 / peak), i);
   return pcm;
 }
-// Delegate sound delivery to macOS Notification Center. No audio engine,
- // capture APIs, playback subprocess, or device enumeration is needed.
 function chimeName(kind) {
   if (!Object.hasOwn(tones, kind)) throw Error('Unknown notification');
   return 'Droply-chime-' + kind + '.wav';
 }
-function notificationOptions(kind, sounds) {
-  return sounds ? { silent: false, sound: chimeName(kind) } : { silent: true };
-}
-function createMacNotifications({ Notification, log = () => {}, onClick = () => {} }) {
-  const live = new Map();
-  function send(kind, title, body, sounds, preview = false) {
-    if (!Notification.isSupported()) return Promise.resolve({ ok: false, reason: 'macOS notifications are unavailable.' });
-    return new Promise(resolve => {
-      let notice, timer;
-      const finish = result => { clearTimeout(timer); resolve(result); };
-      try {
-        notice = new Notification({ title, body, ...notificationOptions(kind, sounds) });
-        // Retain active notification references; don't dismiss user's alerts.
-        const expiry = setTimeout(() => live.delete(notice), 120000);
-        expiry.unref?.();
-        live.set(notice, expiry);
-        if (live.size > 64) {
-          const oldest = live.keys().next().value;
-          clearTimeout(live.get(oldest)); live.delete(oldest);
-        }
-        notice.on('click', onClick);
-        notice.on('close', () => { clearTimeout(live.get(notice)); live.delete(notice); });
-        notice.once('failed', (_event, error) => {
-          log('macOS notification delivery failed', kind, String(error || 'unknown error'));
-          clearTimeout(live.get(notice)); live.delete(notice);
-          finish({ ok: false, reason: 'macOS could not deliver the notification. Check System Settings → Notifications → Droply.' });
+function createMacSounds({ player, resources, execute = execFile, log = () => {} }) {
+  const children = new Set();
+  let disposed = false;
+  async function play(kind) {
+    if (!Object.hasOwn(tones, kind) || disposed || children.size >= 4) return { ok: false, reason: 'Sound unavailable or busy.' };
+    try {
+      const file = path.join(resources, chimeName(kind));
+      log('DefaultOutput playback started', kind);
+      await new Promise((resolve, reject) => {
+        const child = execute(player, [file], { timeout: 10000 }, (error, stdout, stderr) => {
+          children.delete(child);
+          if (error) {
+            const detail = 'code=' + String(error.code) + ' signal=' + String(error.signal) + ' killed=' + String(error.killed) + ' stderr=' + String(stderr || '').trim().slice(0, 500);
+            reject(Error(detail));
+          } else if (!String(stdout).includes('DefaultOutput playback completed')) reject(Error('Missing playback completion receipt'));
+          else resolve();
         });
-        notice.once('show', () => {
-          log('macOS notification delivered', kind, sounds ? 'sound requested' : 'silent');
-          finish({ ok: true, source: 'macos-notification' });
-        });
-        timer = setTimeout(() => finish({ ok: false, reason: 'Notification delivery was not confirmed. Check System Settings → Notifications → Droply.' }), 5000);
-        timer.unref?.();
-        notice.show();
-        if (!preview) finish({ ok: true, source: 'macos-notification-submitted' });
-      } catch (error) {
-        log('macOS notification submission failed', kind, error.message);
-        finish({ ok: false, reason: 'macOS could not post the notification.' });
-      }
-    });
+        children.add(child);
+      });
+      log('DefaultOutput playback completed', kind);
+      return { ok: true, source: 'default-output' };
+    } catch (error) {
+      log('DefaultOutput playback failed', kind, error.message);
+      return { ok: false, reason: 'Sound output failed: ' + error.message.slice(0, 250) };
+    }
   }
-  return { send, dispose() { for (const timer of live.values()) clearTimeout(timer); live.clear(); } };
+  return { play, dispose() { disposed = true; for (const child of children) child.kill(); children.clear(); } };
 }
-module.exports = { renderChime, tones, chimeName, notificationOptions, createMacNotifications };
+module.exports = { renderChime, tones, chimeName, createMacSounds };

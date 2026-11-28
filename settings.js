@@ -99,11 +99,10 @@ function renderSettings(section) {
     settingToggle(body, 'completedNotifications', 'Completed transfers', 'Notify when files finish sending or saving.');
     settingToggle(body, 'sounds', 'Notification sounds', 'Play soft Droply chimes for friend requests, accepted requests and transfers.');
     if (api.nativeNotificationSounds && api.testNotificationSound) {
-      intro('On Mac, sounds are played by macOS notifications. Allow notifications and their sounds in System Settings; Focus can silence them.');
       settingAction(actions(), 'Test sound', async () => {
         const result = await api.testNotificationSound();
         if (!result?.ok) throw Error(result?.reason || 'Could not play the test sound.');
-        settingsFeedback('Test notification delivered. If silent, enable Droply notification sounds in System Settings. No microphone access is needed.');
+        settingsFeedback('Test sound playback completed. No microphone access is needed.');
       });
     }
   } else if (section === 'App behavior') {

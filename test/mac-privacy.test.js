@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
-const { renderChime, tones, chimeName, notificationOptions, createMacNotifications } = require('../mac-sounds');
+const { renderChime, tones, chimeName, createMacSounds } = require('../mac-sounds');
 const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8').replace(/\r\n/g, '\n');
 test('macOS disables real audio input before Electron starts and denies media permissions', () => {
   const main = read('main.js');
@@ -17,10 +17,13 @@ test('Mac notification playback bypasses Web Audio and preserves the existing ch
   assert.match(read('preload.js'), /nativeNotificationSounds: process\.platform === 'darwin'/);
   assert.match(html, /function unlockNotificationAudio\(\) \{\s*if \(api\.nativeNotificationSounds \|\| !preferences\.sounds\) return/);
   assert.match(html, /if \(api\.nativeNotificationSounds\) return;/);
-  assert.match(main, /macNotifications\.send\(kind, titles\[kind\]/);
+  assert.match(main, /if \(isMac && desktop\.settings\.sounds\) void macSounds\.play\(kind\)/);
   assert.doesNotMatch(html, /playMacOutputSound|new window\.Audio\(/);
   assert.doesNotMatch(read('preload.js'), /getNotificationChime|playNativeNotificationSound/);
-  assert.doesNotMatch(read('mac-sounds.js'), /child_process|afplay|AudioQueueNewOutput/);
+  assert.doesNotMatch(read('mac-sounds.js'), /afplay|AudioQueueNewOutput/);
+  const native = read('native/mac-default-output.c');
+  assert.match(native, /kAudioUnitSubType_DefaultOutput/);
+  assert.doesNotMatch(native, /kAudioUnitSubType_HALOutput|AudioQueueNewInput\(|AudioUnitRender\(|AudioObjectGetPropertyData\(|AVCapture/);
   assert.ok(require('../package.json').build.mac.extraResources.some(x => x.from === 'build/mac-notification-sounds'));
   assert.ok(require('../package.json').build.files.includes('mac-sounds.js'));
   const original = JSON.parse(html.match(/notificationTones = Object\.freeze\((\{[\s\S]*?\})\);/)[1].replace(/(\w+):/g, '"$1":').replace(/([,\[])\s*\./g, (_, prefix) => prefix + '0.'));
@@ -38,40 +41,32 @@ test('Mac notification playback bypasses Web Audio and preserves the existing ch
   assert.throws(() => renderChime('../other'));
 });
 
-test('each event has a distinct system-delivered chime and respects the sounds toggle', () => {
-  const names = Object.keys(tones).map(chimeName);
-  assert.equal(new Set(names).size, 4);
-  for (const kind of Object.keys(tones)) {
-    assert.deepEqual(notificationOptions(kind, true), { silent: false, sound: chimeName(kind) });
-    assert.deepEqual(notificationOptions(kind, false), { silent: true });
-  }
+test('all four tones have local validated playback paths', () => {
+  assert.equal(new Set(Object.keys(tones).map(chimeName)).size, 4);
   assert.throws(() => chimeName('../other'));
 });
-test('preview uses native notification, not an audio process, and reports actual delivery errors', async () => {
-  const { EventEmitter } = require('node:events');
-  const calls = [];
+test('playback is independent of notification authorization and logs exit diagnostics without fallback', async () => {
+  const calls = [], logs = [];
   let fail = false;
-  class Notification extends EventEmitter {
-    static isSupported() { return true; }
-    constructor(opts) { super(); calls.push(opts); }
-    show() { if (fail) this.emit('failed', null, 'not authorized'); else this.emit('show'); }
-  }
-  const player = createMacNotifications({ Notification });
+  const sound = createMacSounds({ player: '/test/droply-default-output', resources: '/test/resources', log: (...args) => logs.push(args),
+    execute: (exe, args, _opts, cb) => {
+      calls.push({ exe, args });
+      setImmediate(() => fail ? cb(Object.assign(Error('failed'), { code: 1, signal: null, killed: false }), '', 'start DefaultOutput: OSStatus -50') : cb(null, 'DefaultOutput playback completed', ''));
+      return { kill() {} };
+    } });
   try {
-    assert.equal((await player.send('completed', 'Test', 'Preview', true, true)).ok, true);
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].sound, 'Droply-chime-completed.wav');
-    assert.equal(calls[0].silent, false);
+    assert.equal((await sound.play('completed')).ok, true);
+    assert.equal(calls[0].exe, '/test/droply-default-output');
+    assert.match(calls[0].args[0], /Droply-chime-completed\.wav$/);
     fail = true;
-    assert.equal((await player.send('completed', 'Test', 'Preview', true, true)).ok, false);
-    await player.send('friend', 'Friend', 'Request', false);
-    assert.equal(calls[2].silent, true);
-    assert.equal(calls[2].sound, undefined);
-  } finally { player.dispose(); }
+    assert.equal((await sound.play('incoming')).ok, false);
+    assert.equal(calls.length, 2);
+    assert.match(logs.at(-1).at(-1), /code=1.*start DefaultOutput: OSStatus -50/);
+  } finally { sound.dispose(); }
 });
-test('Mac settings preview uses a validated main-process IPC handler', () => {
+test('Mac settings preview uses validated main-process IPC and independent output player', () => {
   assert.match(read('settings.js'), /'Test sound'/);
   assert.match(read('preload.js'), /ipcRenderer.invoke\('test-notification-sound'\)/);
   assert.match(read('main.js'), /ipcMain.handle\('test-notification-sound', async e => \{\s*if \(!fromUI\(e\) \|\| !isMac\)/);
-  assert.match(read('main.js'), /macNotifications\.send\('completed', 'Droply sound test'/);
+  assert.match(read('main.js'), /return macSounds\.play\('completed'\)/);
 });
