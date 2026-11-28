@@ -7,6 +7,9 @@ on:
     paths: ['.github/release-request.json']
 permissions:
   contents: read
+concurrency:
+  group: droply-native-build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build-desktop:
     strategy:
@@ -69,6 +72,7 @@ jobs:
           node .github/verify-universal-mac-release.cjs dist-universal-release
           cd dist-universal-release
           shasum -a 256 Droply-*-universal.dmg > SHA256SUMS-Universal-Mac.txt
+          cp Droply-*-universal.dmg SHA256SUMS-Universal-Mac.txt ../dist/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Droply-${{ matrix.os }}
@@ -79,8 +83,7 @@ jobs:
             dist/*.zip
             dist/*.blockmap
             dist/latest*.yml
-            dist-universal-release/Droply-*-universal.dmg
-            dist-universal-release/SHA256SUMS-Universal-Mac.txt
+            dist/SHA256SUMS-Universal-Mac.txt
   build-android:
     runs-on: ubuntu-latest
     steps:
