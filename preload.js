@@ -3,6 +3,8 @@ const EVENTS = new Set(['saved', 'save-error', 'save-wrote', 'update-status', 'h
 contextBridge.exposeInMainWorld('api', {
   nativeNotificationSounds: process.platform === 'darwin',
   testNotificationSound: () => ipcRenderer.invoke('test-notification-sound'),
+  getNotificationChime: (kind, preview = false) => ipcRenderer.invoke('get-notification-chime', kind, preview),
+  playNativeNotificationSound: kind => ipcRenderer.invoke('play-native-notification-sound', kind),
   updateStartupReady: () => ipcRenderer.send('update-startup-ready'),
   getWindowChrome: () => ipcRenderer.invoke('get-window-chrome'),
   windowControl: action => ipcRenderer.invoke('window-control', action),

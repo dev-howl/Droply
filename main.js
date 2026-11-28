@@ -49,6 +49,10 @@ const iconPath = () => app.isPackaged ? path.join(process.resourcesPath, iconFil
 let desktop, tray, quitting = false, installingUpdate = false, activeTransferCount = 0;
 const isMac = process.platform === 'darwin';
 const macSounds = isMac ? require('./mac-sounds').createMacSounds({ log, beep: () => shell.beep() }) : null;
+const macChimes = new Map();
+const soundCategories = Object.freeze({ friend: 'friendNotifications', accepted: 'friendNotifications', incoming: 'incomingNotifications', completed: 'completedNotifications' });
+const soundAllowed = (e, kind, preview) => fromUI(e) && isMac && typeof kind === 'string' && Object.hasOwn(soundCategories, kind) &&
+  (preview === true ? kind === 'completed' : !!desktop.settings.sounds && !!desktop.settings[soundCategories[kind]]);
 const keepInMenuBar = () => isMac || desktop.settings.tray;
 let win, profile = { id: crypto.randomUUID(), name: '', avatar: '' };
 async function showMainWindow() {
@@ -175,13 +179,26 @@ ipcMain.handle('save-friends', (e, x) => { if (fromUI(e)) { social = cleanSocial
 ipcMain.on('notify', (e, kind, body) => {
   const categories = { friend: 'friendNotifications', accepted: 'friendNotifications', incoming: 'incomingNotifications', completed: 'completedNotifications' };
   if (!fromUI(e) || typeof kind !== 'string' || !Object.hasOwn(categories, kind) || typeof body !== 'string' || !desktop.settings[categories[kind]]) return;
-  if (isMac && desktop.settings.sounds) void macSounds.play(kind);
+  // The renderer plays output-only PCM and invokes native playback only as a fallback.
   if (Notification.isSupported()) {
     const titles = { friend: 'Friend request', accepted: 'Friend request accepted', incoming: 'File transfer request', completed: 'File transfer finished' };
     const notice = new Notification({ title: isMac ? titles[kind] : 'DROPLY', body: body.slice(0, 240), silent: true });
     if (isMac) notice.on('click', showMainWindow);
     notice.show();
   }
+});
+// Small, locally generated WAVs: no media capture API or external audio URL.
+ipcMain.handle('get-notification-chime', (e, kind, preview) => {
+  if (!soundAllowed(e, kind, preview)) return null;
+  if (!macChimes.has(kind)) macChimes.set(kind, require('./mac-sounds').renderChime(kind).toString('base64'));
+  return macChimes.get(kind);
+});
+let lastNativeChime = 0;
+ipcMain.handle('play-native-notification-sound', async (e, kind) => {
+  if (!soundAllowed(e, kind, false)) return { ok: false, reason: 'Sound disabled' };
+  if (Date.now() - lastNativeChime < 150) return { ok: false, reason: 'Sound rate limited' };
+  lastNativeChime = Date.now();
+  return macSounds.play(kind);
 });
 // Explicit, output-only preview; no notification permission or category needed.
 let lastSoundPreview = 0;
@@ -319,7 +336,7 @@ function start() {
     autoHideMenuBar: true, title: 'Droply', icon: iconPath(),
     // Friend invitations must be processed even if Droply is hidden in the tray.
     // Electron otherwise throttles background renderer execution.
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, ...(isMac ? { autoplayPolicy: 'no-user-gesture-required' } : {}) }
   });
   startupTrace('main window created');
   log('startup: main window created');

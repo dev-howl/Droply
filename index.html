@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Droply</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="settings.css">
@@ -357,10 +357,33 @@ function unlockNotificationAudio() {
 }
 document.addEventListener('pointerdown', unlockNotificationAudio, { passive:true });
 document.addEventListener('keydown', unlockNotificationAudio);
+// HTMLAudioElement is output-only; no AudioContext or microphone stream on macOS.
+async function playMacOutputSound(kind, preview = false) {
+  let audio, timer;
+  try {
+    const wav = await api.getNotificationChime(kind, preview);
+    if (typeof wav !== 'string' || wav.length > 200000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(wav)) throw Error('Chime data unavailable');
+    audio = new window.Audio('data:audio/wav;base64,' + wav);
+    audio.volume = 1;
+    audio.muted = false;
+    await new Promise((resolve, reject) => {
+      audio.addEventListener('ended', resolve, { once: true });
+      audio.addEventListener('error', () => reject(Error('Audio output failed')), { once: true });
+      timer = setTimeout(() => reject(Error('Audio playback timed out')), 5000);
+      Promise.resolve(audio.play()).catch(reject);
+    });
+    return { ok: true, source: 'media' };
+  } catch (_) {
+    if (audio) { try { audio.pause(); } catch {} }
+    try {
+      return await (preview ? api.testNotificationSound() : api.playNativeNotificationSound(kind));
+    } catch (_) { return { ok: false, reason: 'Both Mac sound playback routes failed.' }; }
+  } finally { clearTimeout(timer); }
+}
 function playNotificationSound(kind) {
   if (!preferences.sounds || !notificationTones[kind]) return;
-  // macOS plays the identical chimes through its output-only native player.
-  if (api.nativeNotificationSounds) return;
+  // macOS plays the same chimes without initializing Web Audio.
+  if (api.nativeNotificationSounds) { void playMacOutputSound(kind); return; }
   try {
     unlockNotificationAudio();
     const ctx = notificationAudio;

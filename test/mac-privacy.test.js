@@ -16,8 +16,11 @@ test('Mac notification playback bypasses Web Audio and preserves the existing ch
   const html = read('index.html'), main = read('main.js');
   assert.match(read('preload.js'), /nativeNotificationSounds: process\.platform === 'darwin'/);
   assert.match(html, /function unlockNotificationAudio\(\) \{\s*if \(api\.nativeNotificationSounds \|\| !preferences\.sounds\) return/);
-  assert.match(html, /if \(api\.nativeNotificationSounds\) return;/);
-  assert.match(main, /if \(isMac && desktop\.settings\.sounds\) void macSounds\.play\(kind\)/);
+  assert.match(html, /if \(api\.nativeNotificationSounds\) \{ void playMacOutputSound\(kind\); return; \}/);
+  assert.match(main, /ipcMain.handle\('play-native-notification-sound'/);
+  assert.match(main, /ipcMain.handle\('get-notification-chime'/);
+  assert.match(main, /autoplayPolicy: 'no-user-gesture-required'/);
+  assert.match(html, /media-src 'self' data:/);
   assert.match(read('mac-sounds.js'), /execute\('\/usr\/bin\/afplay', \['-v', '1', file\]/);
   assert.ok(require('../package.json').build.files.includes('mac-sounds.js'));
   const original = JSON.parse(html.match(/notificationTones = Object\.freeze\((\{[\s\S]*?\})\);/)[1].replace(/(\w+):/g, '"$1":').replace(/([,\[])\s*\./g, (_, prefix) => prefix + '0.'));
@@ -69,4 +72,30 @@ test('Mac settings preview uses a validated main-process IPC handler', () => {
   assert.match(read('settings.js'), /'Test sound'/);
   assert.match(read('preload.js'), /ipcRenderer.invoke\('test-notification-sound'\)/);
   assert.match(read('main.js'), /ipcMain.handle\('test-notification-sound', async e => \{\s*if \(!fromUI\(e\) \|\| !isMac\)/);
+});
+
+test('Mac output-only audio completes once and falls back only when playback fails', async () => {
+  const { runInNewContext } = require('node:vm');
+  const source = read('index.html').split('async function playMacOutputSound(')[1].split('function playNotificationSound(')[0];
+  let fallback = 0, previews = 0, fail = false;
+  class Audio {
+    constructor(url) { assert.match(url, /^data:audio\/wav;base64,/); this.listeners = {}; }
+    addEventListener(event, fn) { this.listeners[event] = fn; }
+    play() { if (fail) return Promise.reject(Error('audio unavailable')); queueMicrotask(() => this.listeners.ended()); return Promise.resolve(); }
+    pause() {}
+  }
+  const play = runInNewContext('async function playMacOutputSound(' + source + '; playMacOutputSound', {
+    window: { Audio }, setTimeout, clearTimeout, api: {
+      getNotificationChime: async () => renderChime('completed').toString('base64'),
+      playNativeNotificationSound: async () => { fallback++; return { ok: true, source: 'droply' }; },
+      testNotificationSound: async () => { previews++; return { ok: true, source: 'droply' }; }
+    }
+  });
+  assert.equal((await play('friend')).source, 'media');
+  assert.equal(fallback, 0);
+  fail = true;
+  assert.equal((await play('friend')).source, 'droply');
+  assert.equal(fallback, 1);
+  await play('completed', true);
+  assert.equal(previews, 1);
 });

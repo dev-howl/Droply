@@ -58,6 +58,7 @@ function createMacSounds({ log = () => {}, execute = execFile, beep = () => {} }
       const file = path.join(dir, kind + '.wav');
       if (!fs.existsSync(file)) fs.writeFileSync(file, renderChime(kind), { mode: 0o600 });
       await playFile(file);
+      log('native notification playback completed', kind);
       return { ok: true, source: 'droply' };
     } catch (error) {
       log('native notification sound failed', error.message);
