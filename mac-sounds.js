@@ -1,4 +1,4 @@
-// Original chimes and dedicated macOS Default Output playback.
+// Original chimes delegated to macOS System Sound Services.
 const { execFile } = require('node:child_process');
 const path = require('node:path');
 const tones = Object.freeze({
@@ -44,25 +44,25 @@ function createMacSounds({ player, resources, execute = execFile, log = () => {}
   const children = new Set();
   let disposed = false;
   async function play(kind) {
-    if (!Object.hasOwn(tones, kind) || disposed || children.size >= 4) return { ok: false, reason: 'Sound unavailable or busy.' };
+    if (!Object.hasOwn(tones, kind) || disposed || children.size >= 1) return { ok: false, reason: 'Sound unavailable or busy.' };
     try {
       const file = path.join(resources, chimeName(kind));
-      log('DefaultOutput playback started', kind);
+      log('SystemSound playback started', kind);
       await new Promise((resolve, reject) => {
         const child = execute(player, [file], { timeout: 10000 }, (error, stdout, stderr) => {
           children.delete(child);
           if (error) {
             const detail = 'code=' + String(error.code) + ' signal=' + String(error.signal) + ' killed=' + String(error.killed) + ' stderr=' + String(stderr || '').trim().slice(0, 500);
             reject(Error(detail));
-          } else if (!String(stdout).includes('DefaultOutput playback completed')) reject(Error('Missing playback completion receipt'));
+          } else if (!String(stdout).includes('SystemSound playback completed')) reject(Error('Missing playback completion receipt'));
           else resolve();
         });
         children.add(child);
       });
-      log('DefaultOutput playback completed', kind);
-      return { ok: true, source: 'default-output' };
+      log('SystemSound playback completed', kind);
+      return { ok: true, source: 'system-sound' };
     } catch (error) {
-      log('DefaultOutput playback failed', kind, error.message);
+      log('SystemSound playback failed', kind, error.message);
       return { ok: false, reason: 'Sound output failed: ' + error.message.slice(0, 250) };
     }
   }

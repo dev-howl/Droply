@@ -102,7 +102,7 @@ function renderSettings(section) {
       settingAction(actions(), 'Test sound', async () => {
         const result = await api.testNotificationSound();
         if (!result?.ok) throw Error(result?.reason || 'Could not play the test sound.');
-        settingsFeedback('Test sound playback completed. No microphone access is needed.');
+        settingsFeedback('macOS finished the test sound. If silent, check System Settings → Sound → Sound Effects. No microphone access is needed.');
       });
     }
   } else if (section === 'App behavior') {

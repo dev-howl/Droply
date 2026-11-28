@@ -21,9 +21,10 @@ test('Mac notification playback bypasses Web Audio and preserves the existing ch
   assert.doesNotMatch(html, /playMacOutputSound|new window\.Audio\(/);
   assert.doesNotMatch(read('preload.js'), /getNotificationChime|playNativeNotificationSound/);
   assert.doesNotMatch(read('mac-sounds.js'), /afplay|AudioQueueNewOutput/);
-  const native = read('native/mac-default-output.c');
-  assert.match(native, /kAudioUnitSubType_DefaultOutput/);
-  assert.doesNotMatch(native, /kAudioUnitSubType_HALOutput|AudioQueueNewInput\(|AudioUnitRender\(|AudioObjectGetPropertyData\(|AVCapture/);
+  const native = read('native/mac-system-sound.c');
+  assert.match(native, /AudioServicesCreateSystemSoundID\(/);
+  assert.match(native, /AudioServicesPlaySystemSoundWithCompletion\(/);
+  assert.doesNotMatch(native, /AudioComponentInstanceNew|AudioUnitInitialize|AudioOutputUnitStart|AudioQueueNewInput|AudioQueueNewOutput|AudioUnitRender|AudioObjectGetPropertyData|AVCapture/);
   assert.ok(require('../package.json').build.mac.extraResources.some(x => x.from === 'build/mac-notification-sounds'));
   assert.ok(require('../package.json').build.files.includes('mac-sounds.js'));
   const original = JSON.parse(html.match(/notificationTones = Object\.freeze\((\{[\s\S]*?\})\);/)[1].replace(/(\w+):/g, '"$1":').replace(/([,\[])\s*\./g, (_, prefix) => prefix + '0.'));
@@ -48,20 +49,20 @@ test('all four tones have local validated playback paths', () => {
 test('playback is independent of notification authorization and logs exit diagnostics without fallback', async () => {
   const calls = [], logs = [];
   let fail = false;
-  const sound = createMacSounds({ player: '/test/droply-default-output', resources: '/test/resources', log: (...args) => logs.push(args),
+  const sound = createMacSounds({ player: '/test/droply-system-sound', resources: '/test/resources', log: (...args) => logs.push(args),
     execute: (exe, args, _opts, cb) => {
       calls.push({ exe, args });
-      setImmediate(() => fail ? cb(Object.assign(Error('failed'), { code: 1, signal: null, killed: false }), '', 'start DefaultOutput: OSStatus -50') : cb(null, 'DefaultOutput playback completed', ''));
+      setImmediate(() => fail ? cb(Object.assign(Error('failed'), { code: 1, signal: null, killed: false }), '', 'create system sound: OSStatus -50') : cb(null, 'SystemSound playback completed', ''));
       return { kill() {} };
     } });
   try {
     assert.equal((await sound.play('completed')).ok, true);
-    assert.equal(calls[0].exe, '/test/droply-default-output');
+    assert.equal(calls[0].exe, '/test/droply-system-sound');
     assert.match(calls[0].args[0], /Droply-chime-completed\.wav$/);
     fail = true;
     assert.equal((await sound.play('incoming')).ok, false);
     assert.equal(calls.length, 2);
-    assert.match(logs.at(-1).at(-1), /code=1.*start DefaultOutput: OSStatus -50/);
+    assert.match(logs.at(-1).at(-1), /code=1.*create system sound: OSStatus -50/);
   } finally { sound.dispose(); }
 });
 test('Mac settings preview uses validated main-process IPC and independent output player', () => {

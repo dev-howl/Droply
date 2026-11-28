@@ -50,7 +50,7 @@ let desktop, tray, quitting = false, installingUpdate = false, activeTransferCou
 const isMac = process.platform === 'darwin';
 const macSounds = isMac ? require('./mac-sounds').createMacSounds({
   log,
-  player: app.isPackaged ? path.join(process.resourcesPath, 'droply-default-output') : path.join(__dirname, 'build', 'droply-default-output'),
+  player: app.isPackaged ? path.join(process.resourcesPath, 'droply-system-sound') : path.join(__dirname, 'build', 'droply-system-sound'),
   resources: app.isPackaged ? process.resourcesPath : path.join(__dirname, 'build', 'mac-notification-sounds')
 }) : null;
 const keepInMenuBar = () => isMac || desktop.settings.tray;

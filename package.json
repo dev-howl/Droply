@@ -1,6 +1,6 @@
 {
   "name": "droply",
-  "version": "2.8.33",
+  "version": "2.8.34",
   "description": "Droply",
   "main": "main.js",
   "author": "Droply",
@@ -60,8 +60,8 @@
     },
     "mac": {
       "minimumSystemVersion": "12.0.0",
-      "signIgnore": ["droply-default-output$"],
-      "extraResources": [{ "from": "build/mac-notification-sounds", "to": ".", "filter": ["Droply-chime-*.wav"] }, { "from": "build/droply-default-output", "to": "droply-default-output" }],
+      "signIgnore": ["droply-system-sound$"],
+      "extraResources": [{ "from": "build/mac-notification-sounds", "to": ".", "filter": ["Droply-chime-*.wav"] }, { "from": "build/droply-system-sound", "to": "droply-system-sound" }],
       "icon": "build/icon-macos.png",
       "target": [
         {
