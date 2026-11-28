@@ -11,7 +11,7 @@ function loadMain({ profileRaw, friendsRaw, downloads } = {}) {
   const wc = { send: (c, d) => h.sent.push([c, d]), setWindowOpenHandler() {}, on() {}, getURL: () => 'x', focus() {} };
   class BW { constructor() { this.webContents = wc; } isDestroyed() { return false; } loadFile() {} once() {} on() {} show() {} focus() {} }
   const electron = {
-    app: { requestSingleInstanceLock: () => true, quit() {}, setAppUserModelId() {}, getPath: n => n === 'downloads' ? dl : ud, on() {}, whenReady: () => Promise.resolve(), isPackaged: false },
+    app: { commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, quit() {}, setAppUserModelId() {}, getPath: n => n === 'downloads' ? dl : ud, on() {}, whenReady: () => Promise.resolve(), isPackaged: false },
     BrowserWindow: BW, ipcMain: { on: (c, f) => (h.on[c] = f), handle: (c, f) => (h.handle[c] = f) },
     Notification: class { static isSupported() { return false; } }, shell: {}, powerMonitor: { on() {} }, dialog: { showErrorBox() {} },
     session: { defaultSession: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {} } },

@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 const EVENTS = new Set(['saved', 'save-error', 'save-wrote', 'update-status', 'history-changed', 'server-event', 'app-dialog', 'window-state', 'menu-bar-action']); // only these main→renderer channels are exposed
 contextBridge.exposeInMainWorld('api', {
+  nativeNotificationSounds: process.platform === 'darwin',
   getWindowChrome: () => ipcRenderer.invoke('get-window-chrome'),
   windowControl: action => ipcRenderer.invoke('window-control', action),
   updateMenuBarTransfers: count => ipcRenderer.send('menu-bar-transfer-count', count),

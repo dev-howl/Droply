@@ -347,6 +347,7 @@ const notificationTones = Object.freeze({
 });
 let notificationAudio;
 function unlockNotificationAudio() {
+  if (api.nativeNotificationSounds || !preferences.sounds) return;
   try {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
@@ -358,6 +359,8 @@ document.addEventListener('pointerdown', unlockNotificationAudio, { passive:true
 document.addEventListener('keydown', unlockNotificationAudio);
 function playNotificationSound(kind) {
   if (!preferences.sounds || !notificationTones[kind]) return;
+  // macOS plays the identical chimes through its output-only native player.
+  if (api.nativeNotificationSounds) return;
   try {
     unlockNotificationAudio();
     const ctx = notificationAudio;

@@ -1,5 +1,8 @@
 const { app, BrowserWindow, ipcMain, Notification, shell, session, dialog, clipboard, Tray, Menu, nativeImage, safeStorage, powerMonitor } = require('electron');
 const path = require('path'), fs = require('fs'), crypto = require('crypto');
+// Droply transfers data only. Prevent Chromium from opening a real microphone
+// even if its internal WebRTC/audio service initializes an input stream.
+if (process.platform === 'darwin') app.commandLine.appendSwitch('disable-audio-input');
 const startupDiagnostics = process.argv.includes('--diagnose-startup');
 function startupTrace(...values) {
   if (!startupDiagnostics) return;
@@ -45,6 +48,7 @@ const iconPath = () => app.isPackaged ? path.join(process.resourcesPath, iconFil
 
 let desktop, tray, quitting = false, installingUpdate = false, activeTransferCount = 0;
 const isMac = process.platform === 'darwin';
+const macSounds = isMac ? require('./mac-sounds').createMacSounds({ log }) : null;
 const keepInMenuBar = () => isMac || desktop.settings.tray;
 let win, profile = { id: crypto.randomUUID(), name: '', avatar: '' };
 async function showMainWindow() {
@@ -169,8 +173,10 @@ ipcMain.handle('get-friends', e => fromUI(e) ? social : null);
 ipcMain.handle('save-friends', (e, x) => { if (fromUI(e)) { social = cleanSocial(x); saveSocial(); } return social; });
 // Clipboard: only device codes can be copied (the page itself has no clipboard permission)
 ipcMain.on('notify', (e, kind, body) => {
-  const key = { friend: 'friendNotifications', accepted: 'friendNotifications', incoming: 'incomingNotifications', completed: 'completedNotifications' }[kind];
-  if (fromUI(e) && key && desktop.settings[key] && typeof body === 'string' && Notification.isSupported()) {
+  const categories = { friend: 'friendNotifications', accepted: 'friendNotifications', incoming: 'incomingNotifications', completed: 'completedNotifications' };
+  if (!fromUI(e) || typeof kind !== 'string' || !Object.hasOwn(categories, kind) || typeof body !== 'string' || !desktop.settings[categories[kind]]) return;
+  if (isMac && desktop.settings.sounds) macSounds.play(kind);
+  if (Notification.isSupported()) {
     const titles = { friend: 'Friend request', accepted: 'Friend request accepted', incoming: 'File transfer request', completed: 'File transfer finished' };
     const notice = new Notification({ title: isMac ? titles[kind] : 'DROPLY', body: body.slice(0, 240), silent: true });
     if (isMac) notice.on('click', showMainWindow);
@@ -448,6 +454,7 @@ if (gotLock) app.whenReady().then(() => { startupTrace('app.whenReady resolved')
 app.on('second-instance', showMainWindow);
 app.on('activate', showMainWindow);
 app.on('window-all-closed', () => { if (!installingUpdate) app.quit(); });
+app.on('will-quit', () => macSounds?.dispose());
 // Quitting mid-transfer: don't leave half-written files in Downloads
 app.on('before-quit', () => {
   quitting = true;
