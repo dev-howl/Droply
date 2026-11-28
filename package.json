@@ -1,6 +1,6 @@
 {
   "name": "droply",
-  "version": "2.8.25",
+  "version": "2.8.26",
   "description": "Droply",
   "main": "main.js",
   "author": "Droply",
@@ -29,6 +29,8 @@
     "files": [
       "main.js",
       "mac-sounds.js",
+      "mac-updater.js",
+      "mac-update-helper.sh",
       "preload.js",
       "index.html",
       "config.js",

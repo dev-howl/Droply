@@ -58,8 +58,8 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
         void installationFailed(Error('The application has not restarted after 120 seconds'));
       }, 120000);
       installTimer.unref?.();
-      if (platform === 'win32') updater.quitAndInstall(true, true);
-      else updater.quitAndInstall();
+      if (platform === 'win32') await updater.quitAndInstall(true, true);
+      else await updater.quitAndInstall();
     } catch (e) { await installationFailed(e); }
   }
   function init() {

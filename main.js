@@ -409,6 +409,7 @@ function start() {
   win.webContents.on('did-fail-load', (_e, code, desc, url, isMain) => { if (isMain) { log('did-fail-load', code, desc, url); show(); } });
   win.webContents.on('render-process-gone', (_e, d) => { log('render-process-gone', JSON.stringify(d)); show(); });
   win.webContents.on('preload-error', (_e, file, err) => log('preload-error', file, err));
+  const macUpdater = isMac && app.isPackaged ? require('./mac-updater').createMacUpdater({ app, log }) : null;
   const updates = require('./updater').createUpdater({
     app, platform: process.platform,
     showDialog: async options => {
@@ -420,23 +421,8 @@ function start() {
       toUI('update-status', status);
       if (win && !win.isDestroyed()) win.setProgressBar?.(status.phase === 'downloading' ? Math.max(0, Math.min(1, (status.percent || 0) / 100)) : status.phase === 'installing' ? 2 : -1);
     },
-    getUpdater: () => require('electron-updater').autoUpdater, log,
-    canInstall: async () => {
-      if (!isMac) return { ok: true };
-      const bundle = path.resolve(app.getPath('exe'), '../../..');
-      if (!bundle.endsWith('.app') || bundle.startsWith('/Volumes/'))
-        return { ok: false, reason: 'Droply is running from a disk image or a temporary location. Automatic updates require a permanent installed copy.' };
-      try {
-        const exec = require('util').promisify(require('child_process').execFile);
-        const { stderr } = await exec('/usr/bin/codesign', ['-dv', '--verbose=4', bundle], { timeout: 10000 });
-        if (!/^Authority=Developer ID Application:/m.test(stderr)) throw Error('No Developer ID Application signature');
-        await exec('/usr/bin/codesign', ['--verify', '--strict', bundle], { timeout: 30000 });
-        return { ok: true };
-      } catch (e) {
-        log('macOS automatic update signing check', e.message);
-        return { ok: false, reason: 'This Mac build is missing the Developer ID signature required for automatic updates. A signed Droply release is required.' };
-      }
-    },
+    getUpdater: () => macUpdater || require('electron-updater').autoUpdater, log,
+    canInstall: async () => macUpdater ? macUpdater.canInstall() : { ok: true },
     prepareForInstall: () => { installingUpdate = true; },
     recoverInstall: async () => {
       installingUpdate = false;
@@ -449,7 +435,11 @@ function start() {
     }
   });
   ipcMain.handle('check-updates', e => fromUI(e) ? updates.check(true) : undefined);
-  win.webContents.once('did-finish-load', () => { startupTrace('renderer did-finish-load'); log('startup: renderer loaded'); updates.start(); });
+  win.webContents.once('did-finish-load', () => {
+    startupTrace('renderer did-finish-load'); log('startup: renderer loaded');
+    if (macUpdater) require('./mac-updater').acknowledgeMacUpdate(app);
+    updates.start();
+  });
   win.loadFile(path.join(__dirname, 'index.html')).catch(err => { startupTrace('loadFile failed', err); log('loadFile failed', err); show(); });
   // Windows'ta klavye odağı pencereye geçmeyebiliyor (özellikle installer'dan otomatik açılınca)
   win.on('focus', () => { win.webContents.focus(); nativeAccess.checkConnection(); });
