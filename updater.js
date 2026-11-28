@@ -2,9 +2,17 @@
 function createUpdater({ app, platform = process.platform, showDialog, getUpdater, isBusy,
   canInstall = async () => ({ ok: true }),
   prepareForInstall = () => {}, recoverInstall = async () => {},
-  onStatus = () => {}, log = () => {}, retryDelayMs = 1500 }) {
+  onStatus = () => {}, onAvailable = () => {}, log = () => {}, retryDelayMs = 1500,
+  now = Date.now, pollMs = 5 * 60 * 1000, remindMs = 4 * 60 * 60 * 1000 }) {
   let updater, running = false, ready = false, approved = false, installing = false, version = '', installTimer, retryTimer;
+  let lastCheck = -Infinity, announcedVersion = '', deferredVersion = '', deferredUntil = 0, started = false;
   const message = (message, detail = '', buttons = ['OK']) => showDialog({ title: 'DROPLY updates', message, detail, buttons });
+  function snooze() { deferredVersion = version; deferredUntil = now() + remindMs; }
+  function announce(next, eligible) {
+    if (announcedVersion === next) return;
+    announcedVersion = next;
+    onAvailable({ version: next, eligible: !!eligible.ok, reason: eligible.reason || '' });
+  }
   async function unavailable(reason, manual = true) {
     onStatus({ text: 'Automatic update unavailable. ' + reason });
     // Never send users to a website or instruct them to move application files.
@@ -94,26 +102,31 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
     running = true;
     try {
       init();
+      lastCheck = now();
       if (ready && approved) return await install();
       if (ready && !approved) {
-        if (!manual) return;
+        if (!manual && deferredVersion === version && now() < deferredUntil) return;
         const eligibility = await canInstall();
         if (!eligibility.ok) return await unavailable(eligibility.reason, manual);
         const choice = await message(`DROPLY ${version} is ready`, 'Update now? Droply will install and reopen automatically after any active transfers finish.', ['Update', 'Later']);
-        if (choice.response !== 0) return;
+        if (choice.response !== 0) { snooze(); return; }
         approved = true;
         return await install();
       }
       const result = await updater.checkForUpdates();
       if (!result || !result.isUpdateAvailable) {
+        if (announcedVersion) { announcedVersion = ''; onAvailable(null); }
         if (manual) await message('DROPLY is up to date.', `Current version: ${app.getVersion()}`);
         return;
       }
       version = result.updateInfo.version;
       const eligibility = await canInstall();
+      announce(version, eligibility);
+      log('update available', version, eligibility.ok ? 'eligible' : 'blocked');
       if (!eligibility.ok) return await unavailable(eligibility.reason, manual);
+      if (!manual && deferredVersion === version && now() < deferredUntil) return;
       const choice = await message(`DROPLY ${version} is available`, 'Droply will download and install the update, then reopen automatically. Any active transfers will finish first.', ['Update', 'Later']);
-      if (choice.response !== 0) return;
+      if (choice.response !== 0) { snooze(); return; }
       approved = true;
       onStatus({ text: 'Downloading update…', percent: 0, phase: 'downloading' });
       await updater.downloadUpdate();
@@ -129,12 +142,16 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
     } finally { running = false; }
   }
   function start() {
-    if (!app.isPackaged) return;
-    const first = setTimeout(() => check(), 15000);
-    const periodic = setInterval(() => check(), 4 * 60 * 60 * 1000);
+    if (!app.isPackaged || started) return;
+    started = true;
+    const first = setTimeout(() => check(), 3000);
+    const periodic = setInterval(() => check(), pollMs);
     first.unref(); periodic.unref();
     app.once('before-quit', () => { clearTimeout(first); clearInterval(periodic); clearTimeout(installTimer); clearTimeout(retryTimer); });
   }
-  return { check, start };
+  function checkOnActivity() {
+    if (started && !running && !installing && now() - lastCheck >= 60000) return check();
+  }
+  return { check, start, checkOnActivity };
 }
 module.exports = { createUpdater };

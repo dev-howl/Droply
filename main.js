@@ -371,12 +371,14 @@ function start() {
     await showMainWindow();
     toUI('menu-bar-action', section);
   }
+  let availableUpdate = null, updateNotice;
   function refreshMacMenu() {
     if (!isMac || !tray) return;
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'droply', enabled: false },
       { type: 'separator' },
       { label: 'Open Droply', click: showMainWindow },
+      ...(availableUpdate ? [{ label: 'Update available · ' + availableUpdate.version, click: () => { void showMainWindow(); void updates.check(true); } }] : []),
       { label: 'Add Friend', click: () => openMacSection('add-friend') },
       { label: activeTransferCount ? 'Transfers (' + activeTransferCount + ')' : 'Transfers', click: () => openMacSection('transfers') },
       { type: 'separator' },
@@ -417,8 +419,33 @@ function start() {
     app, platform: process.platform,
     showDialog: async options => {
       if (!win || win.isDestroyed()) return dialog.showMessageBox(options);
+      // Native update confirmation works even if a hidden renderer misses IPC.
+      // Never allow closing/Escape to count as consent to install.
+      const buttons = options.buttons || ['OK'];
+      if (buttons.includes('Update')) {
+        await showMainWindow();
+        return dialog.showMessageBox(win, { ...options, buttons, defaultId: 0, cancelId: buttons.indexOf('Later'), noLink: true });
+      }
       await showMainWindow();
       return showAppDialog(options);
+    },
+    onAvailable: info => {
+      availableUpdate = info;
+      if (isMac) refreshMacMenu();
+      if (updateNotice) { try { updateNotice.close(); } catch {} updateNotice = null; }
+      if (!info || !Notification.isSupported()) return;
+      try {
+        const notice = new Notification({
+          title: 'Droply update available',
+          body: 'Version ' + info.version + (info.eligible ? ' is ready. Open Droply to update.' : ' is available. Open Droply for details.'),
+          silent: true
+        });
+        updateNotice = notice;
+        notice.on('click', () => { void showMainWindow(); });
+        notice.on('failed', (_event, error) => log('update desktop notification failed', error));
+        notice.on('close', () => { if (updateNotice === notice) updateNotice = null; });
+        notice.show();
+      } catch (error) { log('update desktop notification unavailable', error); }
     },
     onStatus: status => {
       toUI('update-status', status);
@@ -455,7 +482,8 @@ function start() {
   });
   win.loadFile(path.join(__dirname, 'index.html')).catch(err => { startupTrace('loadFile failed', err); log('loadFile failed', err); show(); });
   // Windows'ta klavye odağı pencereye geçmeyebiliyor (özellikle installer'dan otomatik açılınca)
-  win.on('focus', () => { win.webContents.focus(); nativeAccess.checkConnection(); });
+  win.on('focus', () => { win.webContents.focus(); nativeAccess.checkConnection(); void updates.checkOnActivity(); });
+  powerMonitor.on('resume', () => { void updates.checkOnActivity(); });
 }
 if (!gotLock) { startupTrace('another instance already owns the app lock'); log('startup: another instance already owns the app lock'); }
 if (gotLock) app.whenReady().then(() => { startupTrace('app.whenReady resolved'); start(); }).catch(err => {

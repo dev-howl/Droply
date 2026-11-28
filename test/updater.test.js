@@ -2,17 +2,17 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { createUpdater } = require('../updater');
-function fixture({ packaged = true, available = true, busy = false, choices = [0], fail = false, platform = 'win32', eligible = true, installError = false, retryDelayMs = 1500 } = {}) {
-  const updater = new EventEmitter(), messages = []; let downloads = 0, installs = 0, checks = 0, prepared = false, recovered = false, installArgs; const statuses = [];
+function fixture({ packaged = true, available = true, busy = false, choices = [0], fail = false, platform = 'win32', eligible = true, installError = false, retryDelayMs = 1500, now = Date.now, remindMs = 4 * 60 * 60 * 1000 } = {}) {
+  const updater = new EventEmitter(), messages = []; let downloads = 0, installs = 0, checks = 0, prepared = false, recovered = false, installArgs; const statuses = [], alerts = [];
   updater.checkForUpdates = async () => { checks++; if (fail) throw Error('offline'); return { isUpdateAvailable: available, updateInfo: { version: '2.7.0' } }; };
   updater.downloadUpdate = async () => { downloads++; updater.emit('update-downloaded'); };
   updater.quitAndInstall = (...args) => { assert.equal(prepared, true); installs++; installArgs = args; if (installError) throw Error('install failed'); };
   const controller = createUpdater({ app: { isPackaged: packaged, getVersion: () => '2.6.0' }, getUpdater: () => updater,
     showDialog: async o => { messages.push(o); return { response: choices.shift() ?? 0 }; },
-    platform, retryDelayMs, isBusy: async () => busy, canInstall: async () => ({ ok: eligible, reason: 'Unsigned build' }),
+    platform, retryDelayMs, now, remindMs, onAvailable: info => alerts.push(info), isBusy: async () => busy, canInstall: async () => ({ ok: eligible, reason: 'Unsigned build' }),
     prepareForInstall: () => { prepared = true; }, recoverInstall: async () => { recovered = true; },
     onStatus: s => statuses.push(s) });
-  return { controller, updater, messages, get downloads() { return downloads; }, get installs() { return installs; }, get checks() { return checks; }, get installArgs() { return installArgs; }, get recovered() { return recovered; }, setBusy(value) { busy = value; }, statuses };
+  return { controller, updater, messages, get downloads() { return downloads; }, get installs() { return installs; }, get checks() { return checks; }, get installArgs() { return installArgs; }, get recovered() { return recovered; }, setBusy(value) { busy = value; }, statuses, alerts };
 }
 test('development builds never query or install updates', async () => {
   const f = fixture({ packaged: false }); await f.controller.check(true); assert.equal(f.checks, 0); assert.equal(f.installs, 0);
@@ -63,4 +63,29 @@ test('unsupported background Mac updates are quiet and show the reason in settin
   const f = fixture({ platform: 'darwin', eligible: false }); await f.controller.check();
   assert.equal(f.messages.length, 0); assert.equal(f.downloads, 0); assert.equal(f.installs, 0);
   assert.match(f.statuses.at(-1).text, /Unsigned build/);
+});
+
+test('background availability announces once, Later snoozes repeat prompts, and manual checks override snooze', async () => {
+  let time = 1000;
+  const f = fixture({ choices: [1, 1, 0], now: () => time, remindMs: 10000 });
+  await f.controller.check();
+  assert.equal(f.alerts.length, 1);
+  assert.equal(f.alerts[0].version, '2.7.0');
+  time += 5000;
+  await f.controller.check();
+  assert.equal(f.messages.length, 1);
+  assert.equal(f.alerts.length, 1);
+  await f.controller.check(true);
+  assert.equal(f.messages.length, 2);
+  time += 11000;
+  await f.controller.check();
+  assert.equal(f.messages.length, 3);
+  assert.equal(f.installs, 1);
+});
+test('blocked automatic updates still announce availability without attempting install', async () => {
+  const f = fixture({ eligible: false });
+  await f.controller.check();
+  assert.equal(f.alerts.length, 1);
+  assert.equal(f.alerts[0].eligible, false);
+  assert.equal(f.installs, 0);
 });
