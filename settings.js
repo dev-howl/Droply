@@ -98,6 +98,13 @@ function renderSettings(section) {
     settingToggle(body, 'incomingNotifications', 'Incoming transfers', 'Notify when a friend offers files.');
     settingToggle(body, 'completedNotifications', 'Completed transfers', 'Notify when files finish sending or saving.');
     settingToggle(body, 'sounds', 'Notification sounds', 'Play soft Droply chimes for friend requests, accepted requests and transfers.');
+    if (api.nativeNotificationSounds && api.testNotificationSound) {
+      settingAction(actions(), 'Test sound', async () => {
+        const result = await api.testNotificationSound();
+        if (!result?.ok) throw Error(result?.reason || 'Could not play the test sound.');
+        settingsFeedback(result.source === 'system' ? 'Played a fallback system sound. See the Droply log for details.' : 'Test sound played. If you heard nothing, check your Mac sound output and volume.');
+      });
+    }
   } else if (section === 'App behavior') {
     if (window.DroplyWeb) {
       intro('This browser edition works while its tab is open. Browser startup and system tray features are available only in the desktop app.');

@@ -28,25 +28,52 @@ function renderChime(kind) {
     }
     pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, sample)) * 32767), 44 + 2 * i);
   }
+  // Normalize the output to an audible, but non-clipping peak. Keep the original
+  // four melodies and envelopes; the previous ~0.05 peak was barely audible.
+  let peak = 0;
+  for (let i = 44; i < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
+  if (peak) for (let i = 44; i < pcm.length; i += 2)
+    pcm.writeInt16LE(Math.round(pcm.readInt16LE(i) * 14500 / peak), i);
   return pcm;
 }
-function createMacSounds({ log = () => {} } = {}) {
-  let dir;
+function createMacSounds({ log = () => {}, execute = execFile, beep = () => {} } = {}) {
+  let dir, disposed = false;
   const children = new Set();
-  function play(kind) {
-    if (!Object.hasOwn(tones, kind) || children.size >= 4) return;
+  const fallbackFiles = { friend: 'Pop', accepted: 'Glass', incoming: 'Ping', completed: 'Hero' };
+  function playFile(file) {
+    return new Promise((resolve, reject) => {
+      if (disposed) return reject(Error('Sound player closed'));
+      const child = execute('/usr/bin/afplay', ['-v', '1', file], { timeout: 8000 }, error => {
+        children.delete(child);
+        if (error) reject(error); else resolve();
+      });
+      children.add(child);
+    });
+  }
+  async function play(kind) {
+    if (!Object.hasOwn(tones, kind)) return { ok: false, reason: 'Unknown notification' };
+    if (disposed || children.size >= 4) return { ok: false, reason: 'Sound player busy' };
     try {
       dir ||= fs.mkdtempSync(path.join(os.tmpdir(), 'droply-chimes-'));
       const file = path.join(dir, kind + '.wav');
       if (!fs.existsSync(file)) fs.writeFileSync(file, renderChime(kind), { mode: 0o600 });
-      const child = execFile('/usr/bin/afplay', [file], { timeout: 4000 }, error => {
-        children.delete(child);
-        if (error && !error.killed) log('native notification sound failed', error.message);
-      });
-      children.add(child);
-    } catch (error) { log('native notification sound failed', error.message); }
+      await playFile(file);
+      return { ok: true, source: 'droply' };
+    } catch (error) {
+      log('native notification sound failed', error.message);
+      if (disposed) return { ok: false, reason: 'Sound player closed' };
+      try {
+        await playFile('/System/Library/Sounds/' + fallbackFiles[kind] + '.aiff');
+        return { ok: true, source: 'system' };
+      } catch (fallbackError) {
+        log('native fallback sound failed', fallbackError.message);
+        try { if (!disposed) beep(); } catch (_) {}
+        return { ok: false, reason: 'Mac audio playback failed. Check your sound output and Droply log.' };
+      }
+    }
   }
   function dispose() {
+    disposed = true;
     for (const child of children) child.kill();
     children.clear();
     if (dir) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} dir = undefined; }

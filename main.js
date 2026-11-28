@@ -48,7 +48,7 @@ const iconPath = () => app.isPackaged ? path.join(process.resourcesPath, iconFil
 
 let desktop, tray, quitting = false, installingUpdate = false, activeTransferCount = 0;
 const isMac = process.platform === 'darwin';
-const macSounds = isMac ? require('./mac-sounds').createMacSounds({ log }) : null;
+const macSounds = isMac ? require('./mac-sounds').createMacSounds({ log, beep: () => shell.beep() }) : null;
 const keepInMenuBar = () => isMac || desktop.settings.tray;
 let win, profile = { id: crypto.randomUUID(), name: '', avatar: '' };
 async function showMainWindow() {
@@ -175,13 +175,21 @@ ipcMain.handle('save-friends', (e, x) => { if (fromUI(e)) { social = cleanSocial
 ipcMain.on('notify', (e, kind, body) => {
   const categories = { friend: 'friendNotifications', accepted: 'friendNotifications', incoming: 'incomingNotifications', completed: 'completedNotifications' };
   if (!fromUI(e) || typeof kind !== 'string' || !Object.hasOwn(categories, kind) || typeof body !== 'string' || !desktop.settings[categories[kind]]) return;
-  if (isMac && desktop.settings.sounds) macSounds.play(kind);
+  if (isMac && desktop.settings.sounds) void macSounds.play(kind);
   if (Notification.isSupported()) {
     const titles = { friend: 'Friend request', accepted: 'Friend request accepted', incoming: 'File transfer request', completed: 'File transfer finished' };
     const notice = new Notification({ title: isMac ? titles[kind] : 'DROPLY', body: body.slice(0, 240), silent: true });
     if (isMac) notice.on('click', showMainWindow);
     notice.show();
   }
+});
+// Explicit, output-only preview; no notification permission or category needed.
+let lastSoundPreview = 0;
+ipcMain.handle('test-notification-sound', async e => {
+  if (!fromUI(e) || !isMac) return { ok: false, reason: 'Sound preview unavailable' };
+  if (Date.now() - lastSoundPreview < 1000) return { ok: false, reason: 'Please try again shortly.' };
+  lastSoundPreview = Date.now();
+  return macSounds.play('completed');
 });
 ipcMain.on('copy', (e, text) => { if (fromUI(e) && typeof text === 'string' && CODE_RE.test(text)) clipboard.writeText(text); });
 ipcMain.handle('copy-image', (e, dataUrl) => {
