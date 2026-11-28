@@ -221,6 +221,9 @@ jobs:
 
           Web app and UI updates are available at https://waterme1on7r-byte.github.io/Droply/app/ .
           NOTES
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ "$(node -p "require('./.github/release-request.json').purpose || ''")" = "update-test" ]; then
+            printf '%s\n' '## Automatic update validation' '' 'Version-only maintenance release to validate the one-click update from 2.8.26. No application feature changes. Published as a stable release because the installed updater ignores prereleases.' '' 'This is a normal, usable Droply build.' > release-notes.md
+          fi
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" release-assets/* --clobber
           else

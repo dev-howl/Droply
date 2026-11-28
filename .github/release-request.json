@@ -1,4 +1,5 @@
 {
-  "version": "2.8.26",
-  "revision": 1
+  "version": "2.8.27",
+  "revision": 1,
+  "purpose": "update-test"
 }
