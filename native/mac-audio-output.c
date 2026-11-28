@@ -17,10 +17,9 @@ static void consumed(void *context, AudioQueueRef queue, AudioQueueBufferRef buf
     *done = 1;
     AudioQueueStop(queue, false);
 }
-int main(int argc, char **argv) {
-    if (argc != 2) return 2;
-    FILE *file = fopen(argv[1], "rb");
-    if (!file) return 2;
+int main(void) {
+    // Only synthesized PCM from the parent process, not a microphone or file.
+    FILE *file = stdin;
     unsigned char header[44];
     if (fread(header, 1, sizeof header, file) != sizeof header ||
         memcmp(header, "RIFF", 4) || memcmp(header + 8, "WAVEfmt ", 8) ||
@@ -34,7 +33,7 @@ int main(int argc, char **argv) {
     unsigned char *pcm = malloc(bytes);
     if (!pcm) { fclose(file); return 2; }
     if (fread(pcm, 1, bytes, file) != bytes) { free(pcm); fclose(file); return 2; }
-    fclose(file);
+    // No filesystem access or device input is needed.
     AudioStreamBasicDescription format = {
         .mSampleRate = 44100, .mFormatID = kAudioFormatLinearPCM,
         .mFormatFlags = kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked,

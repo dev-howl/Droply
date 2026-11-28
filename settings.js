@@ -102,7 +102,7 @@ function renderSettings(section) {
       settingAction(actions(), 'Test sound', async () => {
         const result = await api.testNotificationSound();
         if (!result?.ok) throw Error(result?.reason || 'Could not play the test sound.');
-        settingsFeedback('Sound playback finished. Droply uses your Mac’s sound output, never the microphone.');
+        settingsFeedback('Sound playback finished through the isolated output player. No microphone permission is needed.');
       });
     }
   } else if (section === 'App behavior') {

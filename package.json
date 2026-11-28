@@ -1,6 +1,6 @@
 {
   "name": "droply",
-  "version": "2.8.29",
+  "version": "2.8.30",
   "description": "Droply",
   "main": "main.js",
   "author": "Droply",
@@ -60,6 +60,7 @@
     },
     "mac": {
       "minimumSystemVersion": "12.0.0",
+      "signIgnore": ["droply-audio-output$"],
       "extraResources": [{ "from": "build/droply-audio-output", "to": "droply-audio-output" }],
       "icon": "build/icon-macos.png",
       "target": [

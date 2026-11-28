@@ -41,34 +41,20 @@ test('Mac notification playback bypasses Web Audio and preserves the existing ch
   assert.throws(() => renderChime('../other'));
 });
 
-test('native sound playback reports success and retries with a distinct system tone on error', async () => {
+test('sandboxed playback fails closed without retrying an unrestricted player', async () => {
   const calls = [], errors = [];
-  const player = createMacSounds({ log: (...a) => errors.push(a), execute: (exe, args, options, cb) => {
+  const player = createMacSounds({ player: '/test/droply-audio-output', log: (...a) => errors.push(a), execute: (exe, args, options, cb) => {
     calls.push({ exe, args });
-    const child = { kill() {} };
-    setImmediate(() => cb(calls.length === 1 ? Error('test failure') : null));
+    const child = { kill() {}, stdin: { on() {}, end() { setImmediate(() => cb(Error('output unavailable'))); } } };
     return child;
   } });
   try {
-    assert.deepEqual(await player.play('incoming'), { ok: true, source: 'system' });
-    assert.equal(calls.length, 2);
-    assert.equal(calls[0].exe, '/usr/bin/afplay');
-    assert.match(calls[0].args.at(-1), /incoming\.wav$/);
-    assert.equal(calls[1].args.at(-1), '/System/Library/Sounds/Ping.aiff');
-    assert.equal(errors.length, 1);
-  } finally { player.dispose(); }
-});
-test('native sound failures are visible and trigger the output-only final fallback', async () => {
-  let beeps = 0;
-  const player = createMacSounds({ beep: () => beeps++, execute: (_exe, _args, _opts, cb) => {
-    setImmediate(() => cb(Error('device unavailable')));
-    return { kill() {} };
-  } });
-  try {
-    const result = await player.play('friend');
+    const result = await player.play('incoming');
     assert.equal(result.ok, false);
-    assert.equal(beeps, 1);
-    assert.match(result.reason, /audio playback failed/);
+    assert.match(result.reason, /Sound output unavailable/);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].exe, '/test/droply-audio-output');
+    assert.equal(errors.length, 2);
   } finally { player.dispose(); }
 });
 test('Mac settings preview uses a validated main-process IPC handler', () => {
@@ -82,14 +68,20 @@ test('packaged Mac uses native output helper for original tones without renderer
   const calls = [];
   const player = createMacSounds({ player: '/Applications/Droply.app/Contents/Resources/droply-audio-output', execute: (exe, args, opts, cb) => {
     calls.push({ exe, args });
-    setImmediate(() => cb(null));
-    return { kill() {} };
+    return { kill() {}, stdin: { on() {}, end(wav) { assert.deepEqual(wav, renderChime('completed')); setImmediate(() => cb(null)); } } };
   } });
   try {
     assert.equal((await player.play('completed')).ok, true);
     assert.equal(calls.length, 1);
     assert.match(calls[0].exe, /droply-audio-output$/);
-    assert.equal(calls[0].args.length, 1);
-    assert.match(calls[0].args[0], /completed\.wav$/);
+    assert.deepEqual(calls[0].args, []);
   } finally { player.dispose(); }
+});
+
+test('player sandbox grants no microphone, audio input, file or inheritance permissions', () => {
+  const ent = read('native/mac-audio-output.entitlements.plist');
+  assert.deepEqual([...ent.matchAll(/<key>(.*?)<\/key>/g)].map(m => m[1]), ['com.apple.security.app-sandbox']);
+  assert.match(read('native/mac-audio-output.c'), /FILE \*file = stdin/);
+  assert.doesNotMatch(read('mac-sounds.js'), /\/usr\/bin\/afplay|shell\.beep/);
+  assert.match(read('.github/workflows/build.yml'), /verify-mac-audio-sandbox\.sh "\$bundle\/Contents\/Resources\/droply-audio-output"/);
 });

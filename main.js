@@ -49,8 +49,8 @@ const iconPath = () => app.isPackaged ? path.join(process.resourcesPath, iconFil
 let desktop, tray, quitting = false, installingUpdate = false, activeTransferCount = 0;
 const isMac = process.platform === 'darwin';
 const macSounds = isMac ? require('./mac-sounds').createMacSounds({
-  log, beep: () => shell.beep(),
-  player: app.isPackaged ? path.join(process.resourcesPath, 'droply-audio-output') : undefined
+  log,
+  player: app.isPackaged ? path.join(process.resourcesPath, 'droply-audio-output') : path.join(__dirname, 'build', 'droply-audio-output')
 }) : null;
 const keepInMenuBar = () => isMac || desktop.settings.tray;
 let win, profile = { id: crypto.randomUUID(), name: '', avatar: '' };
