@@ -8,7 +8,7 @@ test('macOS closes to a persistent native menu bar and retains explicit quit', (
   const main = read('main.js');
   assert.match(main, /keepInMenuBar = \(\) => isMac \|\| desktop\.settings\.tray/);
   assert.match(main, /image\.setTemplateImage\(true\)/);
-  assert.match(main, /if \(quitting \|\| !keepInMenuBar\(\)\) return/);
+  assert.match(main, /if \(quitting \|\| installingUpdate \|\| !keepInMenuBar\(\)\) return/);
   assert.match(main, /if \(!tray\) return;[^\n]*\n\s*e\.preventDefault\(\);\n\s*win\.hide\(\)/);
   assert.match(main, /app\.dock\.hide\(\)/);
   assert.match(main, /await app\.dock\.show\(\)/);

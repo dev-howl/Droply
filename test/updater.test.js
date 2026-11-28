@@ -2,15 +2,17 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { createUpdater } = require('../updater');
-function fixture({ packaged = true, available = true, busy = false, choices = [0, 0], fail = false } = {}) {
-  const updater = new EventEmitter(), messages = []; let downloads = 0, installs = 0, checks = 0;
+function fixture({ packaged = true, available = true, busy = false, choices = [0, 0], fail = false, platform = 'win32', eligible = true, installError = false } = {}) {
+  const updater = new EventEmitter(), messages = []; let downloads = 0, installs = 0, checks = 0, prepared = false, recovered = false, installArgs, opened; const statuses = [];
   updater.checkForUpdates = async () => { checks++; if (fail) throw Error('offline'); return { isUpdateAvailable: available, updateInfo: { version: '2.7.0' } }; };
   updater.downloadUpdate = async () => { downloads++; updater.emit('update-downloaded'); };
-  updater.quitAndInstall = () => installs++;
+  updater.quitAndInstall = (...args) => { assert.equal(prepared, true); installs++; installArgs = args; if (installError) throw Error('install failed'); };
   const controller = createUpdater({ app: { isPackaged: packaged, getVersion: () => '2.6.0' }, getUpdater: () => updater,
     showDialog: async o => { messages.push(o); return { response: choices.shift() ?? 0 }; },
-    isBusy: async () => busy });
-  return { controller, updater, messages, get downloads() { return downloads; }, get installs() { return installs; }, get checks() { return checks; } };
+    platform, isBusy: async () => busy, canInstall: async () => ({ ok: eligible, reason: 'Unsigned build' }),
+    prepareForInstall: () => { prepared = true; }, recoverInstall: async () => { recovered = true; },
+    openRelease: async v => { opened = v; }, onStatus: s => statuses.push(s) });
+  return { controller, updater, messages, get downloads() { return downloads; }, get installs() { return installs; }, get checks() { return checks; }, get installArgs() { return installArgs; }, get recovered() { return recovered; }, get opened() { return opened; }, statuses };
 }
 test('development builds never query or install updates', async () => {
   const f = fixture({ packaged: false }); await f.controller.check(true); assert.equal(f.checks, 0); assert.equal(f.installs, 0);
@@ -32,4 +34,20 @@ test('no update is quiet in background and visible on manual check', async () =>
 });
 test('network failures are handled without installing', async () => {
   const f = fixture({ fail: true }); await f.controller.check(true); assert.equal(f.installs, 0); assert.match(f.messages[0].message, /Could not/);
+});
+
+test('Windows requests silent in-place installation and forced relaunch', async () => {
+  const f = fixture(); await f.controller.check(true); assert.deepEqual(f.installArgs, [true, true]);
+});
+test('unsigned Mac builds do not attempt an unsupported native install', async () => {
+  const f = fixture({ platform: 'darwin', eligible: false }); await f.controller.check(true);
+  assert.equal(f.downloads, 0); assert.equal(f.installs, 0); assert.equal(f.opened, '2.7.0');
+  assert.match(f.messages[0].detail, /Applications/);
+});
+test('signed Mac build uses the native updater after preparing to quit', async () => {
+  const f = fixture({ platform: 'darwin' }); await f.controller.check(true); assert.deepEqual(f.installArgs, []);
+});
+test('installation errors recover the application and offer the official release', async () => {
+  const f = fixture({ installError: true }); await f.controller.check(true);
+  assert.equal(f.recovered, true); assert.equal(f.opened, '2.7.0'); assert.match(f.messages.at(-1).message, /manually/);
 });

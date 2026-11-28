@@ -43,7 +43,7 @@ if (process.platform === 'win32') app.setAppUserModelId('com.droply.app');
 const iconFile = process.platform === 'win32' ? 'icon.ico' : 'icon.png';
 const iconPath = () => app.isPackaged ? path.join(process.resourcesPath, iconFile) : path.join(__dirname, 'build', iconFile);
 
-let desktop, tray, quitting = false, activeTransferCount = 0;
+let desktop, tray, quitting = false, installingUpdate = false, activeTransferCount = 0;
 const isMac = process.platform === 'darwin';
 const keepInMenuBar = () => isMac || desktop.settings.tray;
 let win, profile = { id: crypto.randomUUID(), name: '', avatar: '' };
@@ -375,7 +375,7 @@ function start() {
   });
   ensureTray();
   win.on('close', e => {
-    if (quitting || !keepInMenuBar()) return;
+    if (quitting || installingUpdate || !keepInMenuBar()) return;
     ensureTray();
     if (!tray) return; // Do not hide the only way back into Droply.
     e.preventDefault();
@@ -396,7 +396,36 @@ function start() {
   win.webContents.on('render-process-gone', (_e, d) => { log('render-process-gone', JSON.stringify(d)); show(); });
   win.webContents.on('preload-error', (_e, file, err) => log('preload-error', file, err));
   const updates = require('./updater').createUpdater({
-    app, showDialog: showAppDialog, onStatus: status => toUI('update-status', status), getUpdater: () => require('electron-updater').autoUpdater, log,
+    app, platform: process.platform,
+    showDialog: async options => {
+      if (!win || win.isDestroyed()) return dialog.showMessageBox(options);
+      await showMainWindow();
+      return showAppDialog(options);
+    },
+    onStatus: status => toUI('update-status', status),
+    getUpdater: () => require('electron-updater').autoUpdater, log,
+    canInstall: async () => {
+      if (!isMac) return { ok: true };
+      const bundle = path.resolve(app.getPath('exe'), '../../..');
+      if (!bundle.endsWith('.app') || bundle.startsWith('/Volumes/'))
+        return { ok: false, reason: 'Move Droply to Applications before installing updates.' };
+      try {
+        const exec = require('util').promisify(require('child_process').execFile);
+        const { stderr } = await exec('/usr/bin/codesign', ['-dv', '--verbose=4', bundle], { timeout: 10000 });
+        if (!/^Authority=Developer ID Application:/m.test(stderr)) throw Error('No Developer ID Application signature');
+        await exec('/usr/bin/codesign', ['--verify', '--strict', bundle], { timeout: 30000 });
+        return { ok: true };
+      } catch (e) {
+        log('macOS automatic update signing check', e.message);
+        return { ok: false, reason: 'This Mac build is not Developer ID signed. macOS cannot install its updates automatically.' };
+      }
+    },
+    openRelease: version => shell.openExternal('https://github.com/waterme1on7r-byte/Droply/releases/tag/v' + version),
+    prepareForInstall: () => { installingUpdate = true; },
+    recoverInstall: async () => {
+      installingUpdate = false;
+      if (win && !win.isDestroyed()) await showMainWindow();
+    },
     isBusy: async () => {
       if (open.size) return true;
       try { return await win.webContents.executeJavaScript('Object.keys(sess).length > 0 || asks.length > 0'); }
@@ -418,7 +447,7 @@ if (gotLock) app.whenReady().then(() => { startupTrace('app.whenReady resolved')
 });
 app.on('second-instance', showMainWindow);
 app.on('activate', showMainWindow);
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => { if (!installingUpdate) app.quit(); });
 // Quitting mid-transfer: don't leave half-written files in Downloads
 app.on('before-quit', () => {
   quitting = true;
