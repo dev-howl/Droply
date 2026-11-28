@@ -370,7 +370,6 @@ function start() {
     if (!isMac || !tray) return;
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'droply', enabled: false },
-      { label: 'Running in the background', enabled: false },
       { type: 'separator' },
       { label: 'Open Droply', click: showMainWindow },
       { label: 'Add Friend', click: () => openMacSection('add-friend') },

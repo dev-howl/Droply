@@ -25,3 +25,10 @@ test('macOS closes to a persistent native menu bar and retains explicit quit', (
     assert.equal(png.readUInt32BE(20), size);
   }
 });
+
+test('macOS menu bar omits redundant background status label', () => {
+  const main = read('main.js');
+  assert.doesNotMatch(main, /label: 'Running in the background'/);
+  assert.match(main, /label: 'droply', enabled: false/);
+  assert.match(main, /label: 'Open Droply'/);
+});
