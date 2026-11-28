@@ -20,7 +20,7 @@ test('Mac notification playback bypasses Web Audio and preserves the existing ch
   assert.match(main, /if \(isMac && desktop\.settings\.sounds\) macSounds\.play\(kind\)/);
   assert.match(read('mac-sounds.js'), /execFile\('\/usr\/bin\/afplay', \[file\]/);
   assert.ok(require('../package.json').build.files.includes('mac-sounds.js'));
-  const original = JSON.parse(html.match(/notificationTones = Object\.freeze\((\{[\s\S]*?\})\);/)[1].replace(/(\w+):/g, '"$1":').replace(/([,\[])\s*\./g, '$10.').replace(/,(\s*)\./g, ',10.'));
+  const original = JSON.parse(html.match(/notificationTones = Object\.freeze\((\{[\s\S]*?\})\);/)[1].replace(/(\w+):/g, '"$1":').replace(/([,\[])\s*\./g, (_, prefix) => prefix + '0.'));
   assert.deepEqual(tones, original);
   for (const kind of Object.keys(tones)) {
     const wav = renderChime(kind);
