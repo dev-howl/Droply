@@ -36,14 +36,15 @@ function renderChime(kind) {
     pcm.writeInt16LE(Math.round(pcm.readInt16LE(i) * 14500 / peak), i);
   return pcm;
 }
-function createMacSounds({ log = () => {}, execute = execFile, beep = () => {} } = {}) {
+function createMacSounds({ log = () => {}, execute = execFile, beep = () => {}, player = '/usr/bin/afplay' } = {}) {
   let dir, disposed = false;
   const children = new Set();
   const fallbackFiles = { friend: 'Pop', accepted: 'Glass', incoming: 'Ping', completed: 'Hero' };
-  function playFile(file) {
+  function playFile(file, nativePlayer = player) {
     return new Promise((resolve, reject) => {
       if (disposed) return reject(Error('Sound player closed'));
-      const child = execute('/usr/bin/afplay', ['-v', '1', file], { timeout: 8000 }, error => {
+      const args = nativePlayer === '/usr/bin/afplay' ? ['-v', '1', file] : [file];
+      const child = execute(nativePlayer, args, { timeout: 8000 }, error => {
         children.delete(child);
         if (error) reject(error); else resolve();
       });
@@ -64,7 +65,7 @@ function createMacSounds({ log = () => {}, execute = execFile, beep = () => {} }
       log('native notification sound failed', error.message);
       if (disposed) return { ok: false, reason: 'Sound player closed' };
       try {
-        await playFile('/System/Library/Sounds/' + fallbackFiles[kind] + '.aiff');
+        await playFile('/System/Library/Sounds/' + fallbackFiles[kind] + '.aiff', '/usr/bin/afplay');
         return { ok: true, source: 'system' };
       } catch (fallbackError) {
         log('native fallback sound failed', fallbackError.message);

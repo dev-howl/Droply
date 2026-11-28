@@ -100,14 +100,9 @@ function renderSettings(section) {
     settingToggle(body, 'sounds', 'Notification sounds', 'Play soft Droply chimes for friend requests, accepted requests and transfers.');
     if (api.nativeNotificationSounds && api.testNotificationSound) {
       settingAction(actions(), 'Test sound', async () => {
-        const result = await playMacOutputSound('completed', true);
-        if (!result?.ok) throw Error(result?.reason || 'Could not play the test sound.');
-        settingsFeedback('Playback finished (' + (result.source === 'media' ? 'app audio' : 'native fallback') + '). Did you hear it?');
-      });
-      settingAction(actions(), 'Test native sound', async () => {
         const result = await api.testNotificationSound();
-        if (!result?.ok) throw Error(result?.reason || 'Could not play the native test sound.');
-        settingsFeedback('Native playback finished (' + result.source + '). If neither test is audible, check System Settings → Sound → Output.');
+        if (!result?.ok) throw Error(result?.reason || 'Could not play the test sound.');
+        settingsFeedback('Sound playback finished. Droply uses your Mac’s sound output, never the microphone.');
       });
     }
   } else if (section === 'App behavior') {

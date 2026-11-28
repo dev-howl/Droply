@@ -42,6 +42,15 @@ jobs:
         run: |
           if [ ! -f config.js ]; then node scripts/make-config.js; fi
           npm run check-config
+      - name: Compile Universal output-only macOS notification player
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun clang -std=c11 -Wall -Wextra -Werror -O2 -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -framework AudioToolbox -framework CoreFoundation native/mac-audio-output.c -o build/droply-audio-output
+          lipo -verify_arch arm64 x86_64 build/droply-audio-output
+          if nm -u build/droply-audio-output | grep -E 'AudioQueueNewInput|AudioUnitRender|AVCapture|AudioDeviceCreateIOProc'; then exit 1; fi
+          codesign --force --sign - build/droply-audio-output
       - name: Package installers and update metadata
         shell: bash
         env:
@@ -67,7 +76,12 @@ jobs:
           fi
       - name: Verify macOS app bundles contain their startup files
         if: runner.os == 'macOS'
-        run: node scripts/verify-mac-packages.js dist
+        run: |
+          node scripts/verify-mac-packages.js dist
+          for bundle in dist/mac*/Droply.app; do
+            test -x "$bundle/Contents/Resources/droply-audio-output"
+            lipo -verify_arch arm64 x86_64 "$bundle/Contents/Resources/droply-audio-output"
+          done
       - name: Build and verify production Universal Mac installer
         if: runner.os == 'macOS'
         shell: bash
@@ -83,6 +97,10 @@ jobs:
           if [ -z "$APPLE_ID" ]; then unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; fi
           npx electron-builder --config .github/universal-mac-release.build.cjs --mac --universal --publish never
           node .github/verify-universal-mac-release.cjs dist-universal-release
+          for bundle in dist-universal-release/mac*/Droply.app; do
+            test -x "$bundle/Contents/Resources/droply-audio-output"
+            lipo -verify_arch arm64 x86_64 "$bundle/Contents/Resources/droply-audio-output"
+          done
           if [ -n "${CSC_LINK:-}" ]; then
             for bundle in dist-universal-release/mac*/Droply.app; do
               test -d "$bundle"
