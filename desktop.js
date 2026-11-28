@@ -1,5 +1,5 @@
 const fs = require('fs'), path = require('path'), os = require('os');
-const DEFAULTS = { theme: 'dark', askSave: false, friendNotifications: true, incomingNotifications: true, completedNotifications: true, sounds: false, launchAtStartup: false, tray: false };
+const DEFAULTS = { theme: 'dark', askSave: false, friendNotifications: true, incomingNotifications: true, completedNotifications: true, sounds: true, launchAtStartup: false, tray: false };
 const MAX_TRANSFER_FILES = 1000, MAX_TRANSFER_BYTES = 1n << 40n;
 const validTid = tid => typeof tid === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(tid);
 const validManifest = files => Array.isArray(files) && files.length > 0 && files.length <= MAX_TRANSFER_FILES

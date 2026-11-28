@@ -11,7 +11,8 @@
 *{box-sizing:border-box;margin:0}
 body{font-family:'IBM Plex Sans','Segoe UI Variable','Segoe UI',system-ui,-apple-system,sans-serif;background:radial-gradient(900px 500px at 50% 38%,rgba(30,90,200,.15),transparent 70%),linear-gradient(180deg,#13243f 0%,#0e1a2e 60%);color:var(--text);height:100vh;padding-top:40px;display:flex;overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
 input{user-select:text}
-#titlebar{position:fixed;top:0;left:0;right:0;height:40px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.06em;color:#dfe7f5;background:var(--bar);-webkit-app-region:drag;z-index:30}
+#titlebar{position:fixed;top:0;left:0;right:0;height:40px;display:flex;align-items:center;justify-content:flex-end;padding-right:calc(24px + env(safe-area-inset-right,0px));font-family:Arial,sans-serif;font-size:15px;font-weight:500;letter-spacing:-.4px;color:#d6dce7;background:var(--bar);-webkit-app-region:drag;z-index:30}
+body.rightWindowControls #titlebar{padding-right:162px}
 #windowControls{position:absolute;top:0;right:0;height:40px;display:flex;-webkit-app-region:no-drag;z-index:31}
 .win-control{width:46px;height:40px;padding:0;border:0;border-radius:0;background:transparent;color:var(--mute);display:flex;align-items:center;justify-content:center;filter:none;transition:background-color .12s,color .12s}
 .win-control svg{width:12px;height:12px;pointer-events:none}
@@ -208,7 +209,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #addFriendBtn:hover{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));filter:brightness(1.08)}
 .av.placeholder{color:#fff!important;background:linear-gradient(135deg,var(--accent),var(--accent2))!important}
 .packetDefs{position:absolute;width:0;height:0;overflow:hidden}
-html[data-theme=light] #titlebar{color:var(--accent2)}
+html[data-theme=light] #titlebar{color:var(--text)}
 html[data-theme=light] #titlebar::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line);pointer-events:none}
 html[data-theme=light] body.rightWindowControls #titlebar::after{right:138px}
 #appDialog{background:rgba(4,8,18,.58);backdrop-filter:blur(7px);z-index:50}
@@ -218,7 +219,7 @@ html[data-theme=light] body.rightWindowControls #titlebar::after{right:138px}
 </style>
 </head>
 <body>
-<div id="titlebar">Droply · Transfers<div id="windowControls" class="hidden" aria-label="Window controls"><button type="button" id="minimizeWindowBtn" class="win-control" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 6h8"/></svg></button><button type="button" id="maximizeWindowBtn" class="win-control" title="Maximize" aria-label="Maximize"><svg id="maximizeWindowIcon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><rect x="2.5" y="2.5" width="7" height="7"/></svg><svg id="restoreWindowIcon" class="hidden" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="M4 2.5h5.5v5.5M2.5 4v5.5H8"/></svg></button><button type="button" id="closeWindowBtn" class="win-control" title="Close" aria-label="Close"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="m3 3 6 6M9 3 3 9"/></svg></button></div></div>
+<div id="titlebar">droply<div id="windowControls" class="hidden" aria-label="Window controls"><button type="button" id="minimizeWindowBtn" class="win-control" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 6h8"/></svg></button><button type="button" id="maximizeWindowBtn" class="win-control" title="Maximize" aria-label="Maximize"><svg id="maximizeWindowIcon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><rect x="2.5" y="2.5" width="7" height="7"/></svg><svg id="restoreWindowIcon" class="hidden" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="M4 2.5h5.5v5.5M2.5 4v5.5H8"/></svg></button><button type="button" id="closeWindowBtn" class="win-control" title="Close" aria-label="Close"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="m3 3 6 6M9 3 3 9"/></svg></button></div></div>
 <div id="tl"></div><div id="br"></div>
 <div id="appDialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle"><div class="box"><h2 id="appDialogTitle">Droply</h2><p id="appDialogText"></p><div class="btns" id="appDialogButtons"></div></div></div>
 
@@ -336,7 +337,55 @@ const STALL_MS = 45000, CONNECT_MS = 30000;
 const MAX_ASKS = 20, MAX_SESS = 10;      // limits on pending requests / simultaneous transfers
 const MAX_TRANSFER_FILES = 1000, MAX_FILE_BYTES = 2 ** 40, MAX_TRANSFER_BYTES = 2 ** 40;
 const MAX_ICE_CANDIDATES = 256, MAX_ICE_BYTES = 512 * 1024, MAX_CHUNK_BYTES = 256 * 1024;
-let preferences = { friendNotifications: true, incomingNotifications: true, completedNotifications: true, sounds: false };
+let preferences = { friendNotifications: true, incomingNotifications: true, completedNotifications: true, sounds: true };
+// Original, restrained notification chimes. All platforms use the same note patterns.
+const notificationTones = Object.freeze({
+  friend: [[659.25,0,.19],[783.99,.13,.24]],
+  accepted: [[523.25,0,.19],[659.25,.105,.20],[783.99,.22,.30]],
+  incoming: [[587.33,0,.17],[440,.15,.23]],
+  completed: [[659.25,0,.16],[783.99,.10,.19],[1046.50,.21,.32]]
+});
+let notificationAudio;
+function unlockNotificationAudio() {
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    notificationAudio ||= new Audio();
+    if (notificationAudio.state === 'suspended') notificationAudio.resume().catch(() => {});
+  } catch {}
+}
+document.addEventListener('pointerdown', unlockNotificationAudio, { passive:true });
+document.addEventListener('keydown', unlockNotificationAudio);
+function playNotificationSound(kind) {
+  if (!preferences.sounds || !notificationTones[kind]) return;
+  try {
+    unlockNotificationAudio();
+    const ctx = notificationAudio;
+    // Do not queue stale sounds when a browser requires a user gesture.
+    if (!ctx || ctx.state !== 'running') return;
+    const start = ctx.currentTime + .015;
+    for (const [hz, offset, duration] of notificationTones[kind]) {
+      const t = start + offset;
+      for (const [ratio, volume] of [[1,.055],[2,.009]]) {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = hz * ratio;
+        gain.gain.setValueAtTime(.0001,t);
+        gain.gain.exponentialRampToValueAtTime(volume,t+.012);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t+duration+.02);
+        osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+      }
+    }
+  } catch {}
+}
+function eventNotification(kind, body) {
+  const pref = {friend:'friendNotifications',accepted:'friendNotifications',incoming:'incomingNotifications',completed:'completedNotifications'}[kind];
+  if (!pref || !preferences[pref]) return;
+  playNotificationSound(kind);
+  api.notify?.(kind, body);
+}
+
 const retries = new Map();
 const fileName = f => f.webkitRelativePath || f.droplyPath || f.name;
 let me, ws, peers = [], sel = null, pendAv = null, known = null;   // peers = friends that are online right now
@@ -574,7 +623,8 @@ function prog(s, sent, total) {
   row(s.tid, { msg: Math.round(sent / total * 100) + '%', pct: sent / total * 100, state: 'sending', spd });
 }
 function notify(title, sub, lock) {
-  if (title === 'Friend request') api.notify?.('friend', sub);
+  if (title === 'Friend request') eventNotification('friend', sub);
+  if (title === 'Friend added') eventNotification('accepted', sub);
   const t = document.createElement('div'); t.className = 'tcard' + (lock ? ' lock' : '');
   t.innerHTML = '<div class="tic">' + (lock
     ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
@@ -991,7 +1041,7 @@ function maybeFinish(s) {
 }
 function askUser(from, d) {
   asks.push({ from, d });
-  api.notify?.('incoming', `${d.from} wants to send you ${plural(d.files.length)}`);
+  eventNotification('incoming', `${d.from} wants to send you ${plural(d.files.length)}`);
   if (asks.length === 1) showAsk();
 }
 function showAsk() {
@@ -1114,7 +1164,7 @@ function maybeStartTransfer(s) {
   s.pumping = true; watch(s); pump(s, s.ch);
 }
 function cleanup(s) {
-  if (s.dir === 'out') api.notify?.('completed', `Files sent to ${s.peerName}`);
+  eventNotification('completed', s.dir === 'out' ? `Files sent to ${s.peerName}` : `Files received from ${s.peerName}`);
   recordSession(s, 'done');
   api.finishReceive?.(s.tid);
   s.pend = [];

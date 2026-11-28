@@ -8,7 +8,7 @@ html.droply-web .web-note-privacy{font-size:11px;line-height:1.5}
 html.droply-web #sig{opacity:.45}
 @media (max-width:760px), (orientation:landscape) and (max-height:500px) and (pointer:coarse) {
   html.droply-web body{padding-top:50px;flex-direction:column;overflow:hidden}
-  html.droply-web #titlebar{height:50px;font-size:12px}
+  html.droply-web #titlebar{height:50px}
   html.droply-web .rail{order:2;width:100%;height:calc(65px + env(safe-area-inset-bottom,0px));min-height:calc(65px + env(safe-area-inset-bottom,0px));max-height:calc(65px + env(safe-area-inset-bottom,0px));padding:7px max(8px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:8px;border-right:0;border-top:1px solid var(--line);background:var(--rail,#0d1524);flex-direction:row;justify-content:center;overflow:hidden}
   html.droply-web .rail .rsep{display:none}
   html.droply-web #frList{flex:0 1 auto;width:max-content;max-width:100%;min-width:0;min-height:0;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:8px;padding:4px 0;scrollbar-width:none}
@@ -96,8 +96,8 @@ html.droply-web .web-profile-hero .profile-edit-actions button{
              env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
   html.droply-web #titlebar {
-    height: var(--landscape-title); font-size: 13px;
-    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    height: var(--landscape-title);
+    padding-inline: env(safe-area-inset-left, 0px) calc(24px + env(safe-area-inset-right, 0px));
   }
   html.droply-web .rail {
     order: 0; width: var(--landscape-rail); flex: 0 0 var(--landscape-rail);
@@ -263,7 +263,7 @@ html.droply-web .web-note p { margin-top: 7px; }
   html.droply-web #titlebar {
     height: var(--portrait-title);
     padding-top: env(safe-area-inset-top, 0px);
-    font-size: 12px; letter-spacing: .055em;
+
   }
   html.droply-web main {
     order: 1; flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0;

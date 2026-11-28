@@ -94,10 +94,10 @@ function renderSettings(section) {
   } else if (section === 'Notifications') {
     intro(window.DroplyWeb ? 'Browser notifications require permission and may not work in every browser or when the tab is closed.' : 'Choose which desktop notifications you receive. System notification permissions still apply.');
     if (window.DroplyWeb && 'Notification' in window && Notification.permission === 'default') settingAction(actions(), 'Enable browser notifications', () => Notification.requestPermission());
-    settingToggle(body, 'friendNotifications', 'Friend requests', 'Notify when someone asks to add you.');
+    settingToggle(body, 'friendNotifications', 'Friend requests', 'Notify when someone asks to add you or accepts your request.');
     settingToggle(body, 'incomingNotifications', 'Incoming transfers', 'Notify when a friend offers files.');
     settingToggle(body, 'completedNotifications', 'Completed transfers', 'Notify when files finish sending or saving.');
-    if (!window.DroplyWeb) settingToggle(body, 'sounds', 'Notification sounds', 'Use the system notification sound when available.');
+    settingToggle(body, 'sounds', 'Notification sounds', 'Play soft Droply chimes for friend requests, accepted requests and transfers.');
   } else if (section === 'App behavior') {
     if (window.DroplyWeb) {
       intro('This browser edition works while its tab is open. Browser startup and system tray features are available only in the desktop app.');

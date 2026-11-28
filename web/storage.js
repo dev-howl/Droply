@@ -5,7 +5,7 @@
   const DB_NAME = 'droply-web-v1';
   const STORE = 'state';
   const defaults = { theme: 'dark', askSave: true, friendNotifications: true, incomingNotifications: true,
-    completedNotifications: true, sounds: false, launchAtStartup: false, tray: false };
+    completedNotifications: true, sounds: true, launchAtStartup: false, tray: false };
   let opening;
   function db() {
     if (!opening) opening = new Promise((resolve, reject) => {

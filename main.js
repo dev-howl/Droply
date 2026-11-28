@@ -165,8 +165,8 @@ ipcMain.handle('get-friends', e => fromUI(e) ? social : null);
 ipcMain.handle('save-friends', (e, x) => { if (fromUI(e)) { social = cleanSocial(x); saveSocial(); } return social; });
 // Clipboard: only device codes can be copied (the page itself has no clipboard permission)
 ipcMain.on('notify', (e, kind, body) => {
-  const key = { friend: 'friendNotifications', incoming: 'incomingNotifications', completed: 'completedNotifications' }[kind];
-  if (fromUI(e) && key && desktop.settings[key] && typeof body === 'string' && Notification.isSupported()) new Notification({ title: 'DROPLY', body: body.slice(0, 240), silent: !desktop.settings.sounds }).show();
+  const key = { friend: 'friendNotifications', accepted: 'friendNotifications', incoming: 'incomingNotifications', completed: 'completedNotifications' }[kind];
+  if (fromUI(e) && key && desktop.settings[key] && typeof body === 'string' && Notification.isSupported()) new Notification({ title: 'DROPLY', body: body.slice(0, 240), silent: true }).show();
 });
 ipcMain.on('copy', (e, text) => { if (fromUI(e) && typeof text === 'string' && CODE_RE.test(text)) clipboard.writeText(text); });
 ipcMain.handle('copy-image', (e, dataUrl) => {
@@ -244,7 +244,7 @@ ipcMain.on('save-close', (e, tid) => {
     const info = { tid, name: path.basename(o.dest), path: o.dest };
     desktop.record({ name: info.name, path: info.path, direction: 'in', state: 'done' });
     toUI('saved', info);
-    if (desktop.settings.completedNotifications && Notification.isSupported()) new Notification({ title: 'File received', body: info.name, silent: !desktop.settings.sounds }).show();
+
   });
   o.ws.end();
 });

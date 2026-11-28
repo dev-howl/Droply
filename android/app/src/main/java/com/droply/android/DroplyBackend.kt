@@ -138,7 +138,7 @@ class DroplyBackend(val activity: MainActivity, private val webView: WebView) {
             .put("friendNotifications", saved.optBoolean("friendNotifications", true))
             .put("incomingNotifications", saved.optBoolean("incomingNotifications", true))
             .put("completedNotifications", saved.optBoolean("completedNotifications", true))
-            .put("sounds", saved.optBoolean("sounds", false))
+            .put("sounds", saved.optBoolean("sounds", true))
             .put("launchAtStartup", false).put("tray", false).put("startupSupported", false)
             .put("downloadDir", if (tree == null) "Downloads/Droply" else "Selected folder")
             .put("version", "Android ${BuildConfig.VERSION_NAME}")
@@ -511,7 +511,7 @@ class DroplyBackend(val activity: MainActivity, private val webView: WebView) {
 
     fun notify(kind: String, body: String) {
         val s = settings()
-        if ((kind == "friend" && !s.optBoolean("friendNotifications", true)) ||
+        if (((kind == "friend" || kind == "accepted") && !s.optBoolean("friendNotifications", true)) ||
             (kind == "incoming" && !s.optBoolean("incomingNotifications", true)) ||
             (kind == "completed" && !s.optBoolean("completedNotifications", true))) return
         activity.runOnUiThread {
@@ -519,8 +519,16 @@ class DroplyBackend(val activity: MainActivity, private val webView: WebView) {
             // Activity is backgrounded. Display a notification when permitted.
             if (activity.droplyForeground) activity.ensureNotificationPermission()
             val manager = activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel("droply-events", "DROPLY", NotificationManager.IMPORTANCE_DEFAULT))
-            val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(activity, "droply-events") else @Suppress("DEPRECATION") Notification.Builder(activity)
+            // Foreground WebView plays the original Droply chime. Use the system
+            // notification tone only as a background fallback when sound is enabled.
+            val audible = !activity.droplyForeground && s.optBoolean("sounds", true)
+            val channelId = if (audible) "droply-events" else "droply-events-silent"
+            if (Build.VERSION.SDK_INT >= 26) {
+                val channel = NotificationChannel(channelId, if (audible) "Droply notifications" else "Droply quiet notifications", NotificationManager.IMPORTANCE_DEFAULT)
+                if (!audible) { channel.setSound(null, null); channel.enableVibration(false) }
+                manager.createNotificationChannel(channel)
+            }
+            val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(activity, channelId) else @Suppress("DEPRECATION") Notification.Builder(activity)
             val open = Intent(activity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val tap = PendingIntent.getActivity(activity, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val notification = builder.setSmallIcon(R.drawable.ic_droply).setContentTitle("DROPLY").setContentText(body.take(160)).setContentIntent(tap).setAutoCancel(true).build()

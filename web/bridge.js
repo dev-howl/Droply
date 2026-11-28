@@ -67,12 +67,12 @@
         'Server status: ' + status.state + '\nFile System Access: ' + (typeof showDirectoryPicker === 'function'));
     },
     notify: (kind, body) => {
-      const preference = { friend: 'friendNotifications', incoming: 'incomingNotifications',
+      const preference = { friend: 'friendNotifications', accepted: 'friendNotifications', incoming: 'incomingNotifications',
         completed: 'completedNotifications' }[kind];
       if (!preference || typeof body !== 'string'
         || !('Notification' in window) || Notification.permission !== 'granted') return;
       store.settings().then(settings => {
-        if (settings[preference]) new Notification('Droply', { body: body.slice(0, 240) });
+        if (settings[preference]) new Notification('Droply', { body: body.slice(0, 240), silent: true });
       }).catch(() => {});
     },
     openGithub: () => window.open('https://github.com/waterme1on7r-byte/Droply', '_blank', 'noopener,noreferrer'),

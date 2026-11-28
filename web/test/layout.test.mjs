@@ -91,3 +91,23 @@ test('Transfers logo sits slightly higher and exactly matches profile avatar siz
   assert.match(webOnly, /width:36px;height:36px;border-radius:11px;top:-2px/);
   assert.doesNotMatch(webOnly, /#railAv\s*\{|#addFriendBtn\s*\{|#gearBtn\s*\{/);
 });
+
+test('the shared title bar uses right-aligned branding and reserves space for Windows controls', async () => {
+  const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+  const web = await readFile(webCss, 'utf8');
+  const android = await readFile(new URL('../../android/app/src/main/web/android.css', import.meta.url), 'utf8');
+  assert.match(html, /<div id="titlebar">droply<div id="windowControls"/);
+  assert.match(html, /#titlebar\{[^}]*justify-content:flex-end;[^}]*padding-right:calc\(24px \+ env\(safe-area-inset-right,0px\)\)/);
+  assert.match(html, /body\.rightWindowControls #titlebar\{padding-right:162px\}/);
+  assert.doesNotMatch(html, /Droply · Transfers/);
+  for (const css of [web, android]) assert.doesNotMatch(css, /#titlebar\s*\{[^}]*justify-content:(?:center|flex-start)/);
+});
+test('four original notification chimes respect sound and event preferences', async () => {
+  const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+  const settings = await readFile(new URL('../../settings.js', import.meta.url), 'utf8');
+  assert.match(html, /notificationTones = Object\.freeze\(\{\s*friend:[\s\S]*?accepted:[\s\S]*?incoming:[\s\S]*?completed:/);
+  assert.match(html, /if \(!preferences\.sounds \|\| !notificationTones\[kind\]\) return/);
+  assert.match(html, /if \(!pref \|\| !preferences\[pref\]\) return/);
+  for (const event of ['friend','accepted','incoming','completed']) assert.ok(html.includes("eventNotification('" + event + "'"));
+  assert.match(settings, /settingToggle\(body, 'sounds', 'Notification sounds'/);
+});

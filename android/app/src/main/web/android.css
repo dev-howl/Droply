@@ -1,7 +1,7 @@
 /* These layouts are loaded only by the Android project. Desktop styles stay untouched. */
 html.droply-android,html.droply-android body{width:100%;min-width:0;height:100%;height:100dvh;overflow:hidden;direction:ltr}
 html.droply-android body{padding-top:0}
-html.droply-android #titlebar{position:relative;inset:auto;flex:none;height:58px;min-height:58px;padding-top:env(safe-area-inset-top);font-size:14px;justify-content:flex-start;padding-left:22px}
+html.droply-android #titlebar{position:relative;inset:auto;flex:none;height:58px;min-height:58px;padding-top:env(safe-area-inset-top)}
 html.droply-android #windowControls{display:none!important}
 html.droply-android main{min-height:0;overflow:auto;overscroll-behavior:contain}
 html.droply-android button,html.droply-android input,html.droply-android select{font-size:16px}
@@ -47,7 +47,7 @@ html.droply-android .profile-hero-avatar{flex:none}
   html.droply-android-phone .strip-empty{font-size:13px;min-height:44px}
 }
 html.droply-android-phone body{display:block}
-html.droply-android-phone #titlebar{height:calc(54px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-left:18px;font-size:14px;letter-spacing:.04em}
+html.droply-android-phone #titlebar{height:calc(54px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
 html.droply-android-phone .rail{position:fixed;z-index:30;left:0;right:0;bottom:0;width:100%;height:calc(70px + env(safe-area-inset-bottom));min-height:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:row;justify-content:center;gap:clamp(8px,3vw,20px);border-right:0;border-top:1px solid var(--line);background:var(--rail)}
 html.droply-android-phone .rail>.rbtn.active,html.droply-android-phone .rail>.rsep,html.droply-android-phone #frList{display:none!important}
 html.droply-android-phone .rail #railAv{order:0;width:46px;height:46px;border-radius:14px}
@@ -198,9 +198,9 @@ html.droply-android-tv #sig{font-size:13px}
 @media (orientation:landscape){
   html.droply-android .profile-hero{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left}
   html.droply-android .profile-hero-name{font-size:30px}
-  html.droply-android-tablet #titlebar{justify-content:center;padding-left:0}
+
   html.droply-android-tablet #settingsPane{inset:42px 0 0 80px}
-  html.droply-android-phone #titlebar{justify-content:center;padding-left:0}
+
   html.droply-android-phone #settingsPane{inset:calc(54px + env(safe-area-inset-top)) 0 0 0}
 }
 
