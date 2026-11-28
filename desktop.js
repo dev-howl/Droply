@@ -13,6 +13,7 @@ function createDesktop({ app, ipcMain, dialog, shell, clipboard, fromUI, toUI, w
   const raw = read('settings', {}) || {}, settings = { ...DEFAULTS, downloadDir: app.getPath('downloads') };
   for (const k of Object.keys(DEFAULTS)) if (typeof raw[k] === typeof DEFAULTS[k]) settings[k] = raw[k];
   settings.theme = settings.theme === 'light' ? 'light' : 'dark';
+  if (process.platform === 'darwin') settings.tray = true;
   if (typeof raw.downloadDir === 'string' && path.isAbsolute(raw.downloadDir)) settings.downloadDir = raw.downloadDir;
   let history = read('history', []); if (!Array.isArray(history)) history = [];
   history = history.slice(0, 300);
@@ -24,6 +25,7 @@ function createDesktop({ app, ipcMain, dialog, shell, clipboard, fromUI, toUI, w
     if (!patch || typeof patch !== 'object') throw Error('Invalid settings');
     const next = { ...settings };
     for (const k of Object.keys(DEFAULTS)) if (typeof patch[k] === typeof DEFAULTS[k]) next[k] = patch[k];
+    if (process.platform === 'darwin') next.tray = true;
     if (!['dark', 'light'].includes(next.theme)) throw Error('Invalid theme');
     if (next.launchAtStartup !== settings.launchAtStartup) {
       if (!app.isPackaged || !['win32', 'darwin'].includes(process.platform)) throw Error('Startup is available in installed Windows and macOS builds.');

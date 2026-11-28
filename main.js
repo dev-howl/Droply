@@ -43,11 +43,15 @@ if (process.platform === 'win32') app.setAppUserModelId('com.droply.app');
 const iconFile = process.platform === 'win32' ? 'icon.ico' : 'icon.png';
 const iconPath = () => app.isPackaged ? path.join(process.resourcesPath, iconFile) : path.join(__dirname, 'build', iconFile);
 
-let desktop, tray, quitting = false;
+let desktop, tray, quitting = false, activeTransferCount = 0;
+const isMac = process.platform === 'darwin';
+const keepInMenuBar = () => isMac || desktop.settings.tray;
 let win, profile = { id: crypto.randomUUID(), name: '', avatar: '' };
-function showMainWindow() {
+async function showMainWindow() {
   if (!win || win.isDestroyed()) return;
   try {
+    if (process.platform === 'darwin' && app.dock && !app.dock.isVisible()) await app.dock.show();
+    if (!win || win.isDestroyed()) return;
     if (win.isMinimized()) win.restore();
     if (!win.isVisible()) win.show();
     win.setSkipTaskbar(false);
@@ -166,7 +170,12 @@ ipcMain.handle('save-friends', (e, x) => { if (fromUI(e)) { social = cleanSocial
 // Clipboard: only device codes can be copied (the page itself has no clipboard permission)
 ipcMain.on('notify', (e, kind, body) => {
   const key = { friend: 'friendNotifications', accepted: 'friendNotifications', incoming: 'incomingNotifications', completed: 'completedNotifications' }[kind];
-  if (fromUI(e) && key && desktop.settings[key] && typeof body === 'string' && Notification.isSupported()) new Notification({ title: 'DROPLY', body: body.slice(0, 240), silent: true }).show();
+  if (fromUI(e) && key && desktop.settings[key] && typeof body === 'string' && Notification.isSupported()) {
+    const titles = { friend: 'Friend request', accepted: 'Friend request accepted', incoming: 'File transfer request', completed: 'File transfer finished' };
+    const notice = new Notification({ title: isMac ? titles[kind] : 'DROPLY', body: body.slice(0, 240), silent: true });
+    if (isMac) notice.on('click', showMainWindow);
+    notice.show();
+  }
 });
 ipcMain.on('copy', (e, text) => { if (fromUI(e) && typeof text === 'string' && CODE_RE.test(text)) clipboard.writeText(text); });
 ipcMain.handle('copy-image', (e, dataUrl) => {
@@ -319,16 +328,60 @@ function start() {
   powerMonitor.on('resume', () => nativeAccess.resume());
   desktop.appearance();
   function ensureTray() {
-    if (tray || !desktop.settings.tray) return;
+    if (tray || !keepInMenuBar()) return;
     try {
-      tray = new Tray(nativeImage.createFromPath(iconPath()).resize({ width: 20, height: 20 }));
-      tray.setToolTip('DROPLY');
-      tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open DROPLY', click: showMainWindow }, { label: 'Quit DROPLY', click: () => app.quit() }]));
-      tray.on('double-click', showMainWindow); tray.on('click', showMainWindow);
-    } catch (e) { log('tray unavailable', e); }
+      const image = isMac
+        ? nativeImage.createFromPath(path.join(__dirname, 'assets', 'droplyTrayTemplate.png'))
+        : nativeImage.createFromPath(iconPath()).resize({ width: 20, height: 20 });
+      if (isMac) {
+        if (image.isEmpty()) throw Error('Missing Droply menu bar template image');
+        image.setTemplateImage(true);
+      }
+      tray = new Tray(image);
+      tray.setToolTip('Droply');
+      if (isMac) refreshMacMenu();
+      else {
+        tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open DROPLY', click: showMainWindow }, { label: 'Quit DROPLY', click: () => app.quit() }]));
+        tray.on('double-click', showMainWindow); tray.on('click', showMainWindow);
+      }
+    } catch (e) {
+      if (tray) { try { tray.destroy(); } catch {} tray = null; }
+      log('tray unavailable', e);
+    }
   }
+  async function openMacSection(section) {
+    await showMainWindow();
+    toUI('menu-bar-action', section);
+  }
+  function refreshMacMenu() {
+    if (!isMac || !tray) return;
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: 'droply', enabled: false },
+      { label: 'Running in the background', enabled: false },
+      { type: 'separator' },
+      { label: 'Open Droply', click: showMainWindow },
+      { label: 'Add Friend', click: () => openMacSection('add-friend') },
+      { label: activeTransferCount ? 'Transfers (' + activeTransferCount + ')' : 'Transfers', click: () => openMacSection('transfers') },
+      { type: 'separator' },
+      { label: 'Settings…', click: () => openMacSection('settings') },
+      { type: 'separator' },
+      { label: 'Quit Droply', accelerator: 'Command+Q', click: () => app.quit() }
+    ]));
+  }
+  ipcMain.on('menu-bar-transfer-count', (e, count) => {
+    if (!isMac || !fromUI(e) || !Number.isSafeInteger(count) || count < 0 || count > 10000 || count === activeTransferCount) return;
+    activeTransferCount = count;
+    refreshMacMenu();
+  });
   ensureTray();
-  win.on('close', e => { if (!quitting && desktop.settings.tray) { ensureTray(); if (tray) { e.preventDefault(); win.hide(); } } });
+  win.on('close', e => {
+    if (quitting || !keepInMenuBar()) return;
+    ensureTray();
+    if (!tray) return; // Do not hide the only way back into Droply.
+    e.preventDefault();
+    win.hide();
+    if (isMac && app.dock) app.dock.hide();
+  });
   // The window only ever shows our own local page: no popups, no navigating away
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e, url) => { if (url !== win.webContents.getURL()) e.preventDefault(); });

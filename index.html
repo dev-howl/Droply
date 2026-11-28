@@ -394,6 +394,7 @@ const MAX_FRIENDS = 200, MAX_REQ = 50;
 const sess = Object.create(null), asks = [];
 function syncTransferFlow() {
   const active = Object.values(sess).filter(s => !s.fin);
+  api.updateMenuBarTransfers?.(active.length + asks.length);
   $('#pair')?.classList.toggle('flow-out', active.some(s => s.dir === 'out'));
   $('#pair')?.classList.toggle('flow-in', active.some(s => s.dir === 'in'));
 }
@@ -1041,10 +1042,12 @@ function maybeFinish(s) {
 }
 function askUser(from, d) {
   asks.push({ from, d });
+  syncTransferFlow();
   eventNotification('incoming', `${d.from} wants to send you ${plural(d.files.length)}`);
   if (asks.length === 1) showAsk();
 }
 function showAsk() {
+  syncTransferFlow();
   const a = asks[0]; if (!a) return $('#ask').classList.add('hidden');
   const size = a.d.files.reduce((t, f) => t + f.size, 0);
   $('#askTxt').textContent = `${a.d.from} wants to send you ${plural(a.d.files.length)} (${fmt(size)})`;
@@ -1131,7 +1134,7 @@ function onSig(from, d) {
     const s = sess[d.tid];
     if (s && s.peerId === from) return fail(s, d.reason ? String(d.reason).slice(0, 80) : `Cancelled by ${s.peerName}`, 'cancelled');
     const i = asks.findIndex(a => a.from === from && a.d.tid === d.tid);   // request that was never answered
-    if (i >= 0) { const [a] = asks.splice(i, 1); if (i === 0) showAsk(); toast(`${a.d.from} cancelled the request`, 'cancelled'); }
+    if (i >= 0) { const [a] = asks.splice(i, 1); if (i === 0) showAsk(); else syncTransferFlow(); toast(`${a.d.from} cancelled the request`, 'cancelled'); }
     return;
   }
   const s = sess[d.tid]; if (!s || s.peerId !== from) return;
@@ -1389,6 +1392,24 @@ const togglePicker = e => { e.stopPropagation(); $('#addMsg').textContent = ''; 
 $('#peerBox').onclick = togglePicker; $('#peopleBtn').onclick = openFriendRequests;
 document.addEventListener('click', e => { if (!e.composedPath().includes($('#picker'))) $('#picker').classList.add('hidden'); });
 window.addEventListener('focus', () => { if (!window.DroplyWeb && !$('#setup').classList.contains('hidden')) $('#nameInput').focus(); });
+api.on('menu-bar-action', section => {
+  if (!me || !['add-friend', 'transfers', 'settings'].includes(section)) return;
+  if (section === 'settings') {
+    if (!$('#addFriend').classList.contains('hidden')) closeAddFriend();
+    closeFriendRequests(false);
+    if (typeof openSettings === 'function') openSettings();
+    return;
+  }
+  if (typeof closeSettings === 'function' && !$('#settingsPane').classList.contains('hidden')) closeSettings();
+  if (section === 'add-friend') {
+    if ($('#addFriend').classList.contains('hidden')) openAddFriend();
+  } else {
+    if (!$('#addFriend').classList.contains('hidden')) closeAddFriend();
+    closeFriendRequests(false);
+    $('#picker').classList.add('hidden');
+    if (asks.length) showAsk();
+  }
+});
 api.on('app-dialog', d => {
   if (!d || !Number.isSafeInteger(d.id)) return;
   const overlay = $('#appDialog'), title = $('#appDialogTitle'), text = $('#appDialogText'), buttons = $('#appDialogButtons');

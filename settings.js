@@ -104,7 +104,8 @@ function renderSettings(section) {
     } else {
       intro('Keep DROPLY available when you need it.');
       settingToggle(body, 'launchAtStartup', 'Launch at startup', settingsState.startupSupported ? 'Open DROPLY when you sign in.' : 'Available in installed Windows and macOS builds.', !settingsState.startupSupported);
-      settingToggle(body, 'tray', 'Keep running when closed', 'Closing the window hides it in the system tray. Use Quit DROPLY in the tray menu to exit.');
+      if (ownPlatform === 'darwin') intro('Closing Droply keeps it running in your menu bar. Click the teardrop to reopen Droply or choose Quit Droply to exit.');
+      else settingToggle(body, 'tray', 'Keep running when closed', 'Closing the window hides it in the system tray. Use Quit DROPLY in the tray menu to exit.');
     }
   } else if (section === 'Appearance') {
     intro('The same DROPLY layout, in your preferred palette.');
