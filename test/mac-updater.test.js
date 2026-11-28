@@ -50,3 +50,16 @@ test('bundle replacement is restricted to the two Applications locations', { ski
   assert.throws(() => installedTarget('/Volumes/Droply/Droply.app/Contents/MacOS/Droply'));
   assert.throws(() => installedTarget('/tmp/Droply.app/Contents/MacOS/Droply'));
 });
+
+test('startup receipt is written only for a valid update token and real app version', async () => {
+  const { acknowledgeMacUpdate } = require('../mac-updater');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'droply-receipt-'));
+  try {
+    const app = { getPath: () => dir, getVersion: () => '2.8.27' };
+    acknowledgeMacUpdate(app, ['--droply-update-token=../../evil']);
+    assert.deepEqual(await fs.readdir(dir), []);
+    const token = 'a'.repeat(32);
+    acknowledgeMacUpdate(app, ['--droply-update-token=' + token]);
+    assert.equal(await fs.readFile(path.join(dir, 'mac-update-health-' + token), 'utf8'), '2.8.27\n');
+  } finally { await fs.rm(dir, { recursive: true, force: true }); }
+});

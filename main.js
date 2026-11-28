@@ -435,9 +435,19 @@ function start() {
     }
   });
   ipcMain.handle('check-updates', e => fromUI(e) ? updates.check(true) : undefined);
+  ipcMain.on('update-startup-ready', e => {
+    if (!fromUI(e) || !macUpdater) return;
+    // Acknowledge only after the renderer has loaded the local identity and settings.
+    require('./mac-updater').acknowledgeMacUpdate(app);
+    try {
+      const resultPath = path.join(app.getPath('userData'), 'mac-update-result');
+      const result = fs.readFileSync(resultPath, 'utf8').trim().slice(0, 500);
+      if (result) toUI('update-status', { text: result });
+      fs.unlinkSync(resultPath);
+    } catch (_) {}
+  });
   win.webContents.once('did-finish-load', () => {
     startupTrace('renderer did-finish-load'); log('startup: renderer loaded');
-    if (macUpdater) require('./mac-updater').acknowledgeMacUpdate(app);
     updates.start();
   });
   win.loadFile(path.join(__dirname, 'index.html')).catch(err => { startupTrace('loadFile failed', err); log('loadFile failed', err); show(); });

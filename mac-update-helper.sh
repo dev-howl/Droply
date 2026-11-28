@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs as the logged-in user; no sudo, security bypass, or data-directory changes.
+# Runs as the logged-in user; no sudo, security bypass, or changes to identity/settings.
 set -u
 pid="$1"
 target="$2"
@@ -31,7 +31,7 @@ if ! /bin/mv "$candidate" "$target"; then
 fi
 # Launch through LaunchServices so normal macOS security policy applies.
 # -W allows us to distinguish an exited app from one that is still starting.
- /usr/bin/open -n -W -a "$target" --args "--droply-update-token=$token" &
+/usr/bin/open -n -W -a "$target" --args "--droply-update-token=$token" &
 launcher=$!
 for ((i=0; i<90; i++)); do
   if [[ -f "$receipt" ]] && [[ "$(cat "$receipt")" = "$version" ]]; then

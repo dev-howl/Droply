@@ -1447,6 +1447,7 @@ api.on('saved', d => { const s = sess[d.tid]; if (s) { s.saved = (s.saved || 0) 
   friends = st.friends || []; pendIn = st.inc || []; pendOut = st.out || []; gone = st.gone || [];
   if (!me.name) openSetup(false); else renderMe();
   updateDrop(); renderPeers(); renderRail(); connect();
+  api.updateStartupReady?.();
 })();
 </script>
 </body>

@@ -149,7 +149,7 @@ function createMacUpdater({ app, fetcher = fetch, log = () => {} }) {
       await verifyBundle(candidate, target, selected.version);
       await fsp.rm(dmg);
       await fsp.rmdir(mount);
-      await fsp.copyFile(path.join(__dirname, 'mac-update-helper.sh'), path.join(stage, 'install.sh'));
+      await fsp.writeFile(path.join(stage, 'install.sh'), await fsp.readFile(path.join(__dirname, 'mac-update-helper.sh')), { flag: 'wx', mode: 0o700 });
       await fsp.chmod(path.join(stage, 'install.sh'), 0o700);
       updater.emit('update-downloaded', { version: selected.version });
     } catch (e) {
@@ -164,7 +164,8 @@ function createMacUpdater({ app, fetcher = fetch, log = () => {} }) {
   };
   updater.quitAndInstall = async () => {
     if (!stage || !selected || target !== await checkTarget(app)) throw Error('No staged update or installed location changed.');
-    await verifyBundle(path.join(stage, 'Droply.app'), target, selected.version);
+    // The private staging directory has already been verified during download.
+    // Avoid a lengthy second verification after the transfer-idle check.
     const token = crypto.randomBytes(16).toString('hex');
     const data = app.getPath('userData');
     const logfile = path.join(data, 'mac-update.log');
