@@ -2,8 +2,8 @@
 function createUpdater({ app, platform = process.platform, showDialog, getUpdater, isBusy,
   canInstall = async () => ({ ok: true }), openRelease = async () => {},
   prepareForInstall = () => {}, recoverInstall = async () => {},
-  onStatus = () => {}, log = () => {} }) {
-  let updater, running = false, ready = false, installing = false, version = '', installTimer;
+  onStatus = () => {}, log = () => {}, retryDelayMs = 1500 }) {
+  let updater, running = false, ready = false, approved = false, installing = false, version = '', installTimer, retryTimer;
   const message = (message, detail = '', buttons = ['OK']) => showDialog({ title: 'DROPLY updates', message, detail, buttons });
   const validVersion = v => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v);
   async function manualInstall(reason) {
@@ -17,7 +17,9 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
   async function installationFailed(error) {
     if (!installing) return;
     installing = false;
+    approved = false;
     clearTimeout(installTimer);
+    clearTimeout(retryTimer);
     log('update installation failed', error);
     onStatus({ text: 'Update installation did not complete. Try again or download the installer.' });
     try {
@@ -25,18 +27,31 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
       await manualInstall('The installer did not complete successfully.');
     } catch (e) { log('update recovery failed', e); }
   }
+  function deferUntilIdle() {
+    onStatus({ text: 'Update downloaded. Installing automatically after your transfers finish.', percent: 100, phase: 'waiting' });
+    if (retryTimer) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      if (!approved || installing) return;
+      if (running) return deferUntilIdle();
+      void check();
+    }, retryDelayMs);
+    retryTimer.unref?.();
+  }
   async function install() {
-    if (await isBusy()) {
-      await message('Finish your transfers first.', 'The update is ready. Use Check for updates when your transfers are finished.');
-      return;
-    }
-    const result = await message('Update downloaded', 'Droply will close, replace the installed application and reopen automatically.', ['Restart and install', 'Later']);
-    if (result.response !== 0) return;
-    if (await isBusy()) return message('Finish your transfers first.');
+    if (!ready || !approved || installing) return;
+    if (await isBusy()) return deferUntilIdle();
     const eligibility = await canInstall();
-    if (!eligibility.ok) return manualInstall(eligibility.reason);
+    if (!eligibility.ok) {
+      approved = false;
+      return manualInstall(eligibility.reason);
+    }
+    // Eligibility checks can take time. Never close during a newly started transfer.
+    if (await isBusy()) return deferUntilIdle();
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
     installing = true;
-    onStatus({ text: 'Installing update and restarting Droply…', percent: 100 });
+    onStatus({ text: 'Installing update and restarting Droply…', percent: 100, phase: 'installing' });
     try {
       // The updater closes windows before Electron's ordinary before-quit event.
       // Set the explicit installation flag before the updater tries to close them.
@@ -61,13 +76,13 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
     updater.on('checking-for-update', () => onStatus({ text: 'Checking for updates...' }));
     updater.on('update-not-available', () => onStatus({ text: 'You are up to date.' }));
     updater.on('update-available', i => onStatus({ text: `Version ${i.version} is available.` }));
-    updater.on('download-progress', p => onStatus({ text: `Downloading update ... ${Math.round(p.percent)}%`, percent: p.percent }));
+    updater.on('download-progress', p => onStatus({ text: `Downloading update ... ${Math.round(p.percent)}%`, percent: p.percent, phase: 'downloading' }));
     updater.on('error', e => {
       log('updater error', e);
       if (installing) void installationFailed(e);
       else onStatus({ text: 'Update failed. Check your connection and try again.' });
     });
-    updater.on('update-downloaded', () => { ready = true; onStatus({ text: 'Update ready to install.', percent: 100 }); });
+    updater.on('update-downloaded', () => { ready = true; });
     return updater;
   }
   async function check(manual = false) {
@@ -82,7 +97,16 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
     running = true;
     try {
       init();
-      if (ready) return await install();
+      if (ready && approved) return await install();
+      if (ready && !approved) {
+        if (!manual) return;
+        const eligibility = await canInstall();
+        if (!eligibility.ok) return await manualInstall(eligibility.reason);
+        const choice = await message(`DROPLY ${version} is ready`, 'Update now? Droply will install and reopen automatically after any active transfers finish.', ['Update', 'Later']);
+        if (choice.response !== 0) return;
+        approved = true;
+        return await install();
+      }
       const result = await updater.checkForUpdates();
       if (!result || !result.isUpdateAvailable) {
         if (manual) await message('DROPLY is up to date.', `Current version: ${app.getVersion()}`);
@@ -91,15 +115,20 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
       version = result.updateInfo.version;
       const eligibility = await canInstall();
       if (!eligibility.ok) return await manualInstall(eligibility.reason);
-      const choice = await message(`DROPLY ${version} is available`, 'Download this update? You can keep using DROPLY while it downloads.', ['Download', 'Later']);
+      const choice = await message(`DROPLY ${version} is available`, 'Droply will download and install the update, then reopen automatically. Any active transfers will finish first.', ['Update', 'Later']);
       if (choice.response !== 0) return;
+      approved = true;
+      onStatus({ text: 'Downloading update…', percent: 0, phase: 'downloading' });
       await updater.downloadUpdate();
       ready = true;
       await install();
     } catch (e) {
       log('update failed', e);
+      const wasApproved = approved;
+      approved = false;
+      clearTimeout(retryTimer); retryTimer = undefined;
       onStatus({ text: 'Could not complete the update. Try again.' });
-      if (manual) await message('Could not complete the update.', 'Check your connection and try again. If installation still fails, download the installer from the Droply website.');
+      if (manual || wasApproved) await message('Could not complete the update.', 'Check your connection and try again. If installation still fails, download the installer from the Droply website.');
     } finally { running = false; }
   }
   function start() {
@@ -107,7 +136,7 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
     const first = setTimeout(() => check(), 15000);
     const periodic = setInterval(() => check(), 4 * 60 * 60 * 1000);
     first.unref(); periodic.unref();
-    app.once('before-quit', () => { clearTimeout(first); clearInterval(periodic); clearTimeout(installTimer); });
+    app.once('before-quit', () => { clearTimeout(first); clearInterval(periodic); clearTimeout(installTimer); clearTimeout(retryTimer); });
   }
   return { check, start };
 }

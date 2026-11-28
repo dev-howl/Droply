@@ -416,7 +416,10 @@ function start() {
       await showMainWindow();
       return showAppDialog(options);
     },
-    onStatus: status => toUI('update-status', status),
+    onStatus: status => {
+      toUI('update-status', status);
+      if (win && !win.isDestroyed()) win.setProgressBar?.(status.phase === 'downloading' ? Math.max(0, Math.min(1, (status.percent || 0) / 100)) : status.phase === 'installing' ? 2 : -1);
+    },
     getUpdater: () => require('electron-updater').autoUpdater, log,
     canInstall: async () => {
       if (!isMac) return { ok: true };
