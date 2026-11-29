@@ -276,3 +276,26 @@ test('public gateway tolerates cold start and monitors authenticated connection 
   assert.equal(socket.readyState, 3);
   net.close();
 });
+
+test('diagnostics distinguish registration HTTP failures without exposing credentials', async () => {
+  const id = 'a23af3d2-29f1-4aa1-89a1-0c1e21d1d928';
+  const sandbox = {
+    window: { CONFIG: { SERVER_URL: 'wss://signal.example' }, DroplyWebStore: {
+      profile: async () => ({ id, name: 'Test', avatar: '' }),
+      credential: async () => ({ token: 'A'.repeat(43), registered: false }),
+      get: async () => ({})
+    } },
+    fetch: async () => ({ status: 403, ok: false }),
+    URL, console, Math, setTimeout, clearTimeout, AbortSignal, crypto: { subtle: {} }
+  };
+  runInNewContext(source, sandbox);
+  const net = sandbox.window.DroplyWebNetwork;
+  try {
+    await net.start();
+    await new Promise(resolve => setImmediate(resolve));
+    const status = await net.access();
+    assert.equal(status.stage, 'registration');
+    assert.equal(status.failure, 'registration-http-403');
+    assert.doesNotMatch(JSON.stringify(status), /A{43}|a23af3d2/);
+  } finally { net.close(); }
+});

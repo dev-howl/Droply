@@ -1,0 +1,29 @@
+name: Live Chrome connection check
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Deploy Droply website"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  chrome:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test driver
+        run: npm install --prefix "$RUNNER_TEMP/droply-chrome" --no-audit --no-fund playwright@1.56.1
+      - name: Check published app in real Chrome
+        env:
+          DROPLY_WEB_URL: https://waterme1on7r-byte.github.io/Droply/app/
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/droply-chrome/node_modules"
+          node web/chrome-live-check.cjs

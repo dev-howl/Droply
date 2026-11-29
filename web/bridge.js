@@ -64,7 +64,7 @@
     copyDiagnostics: async () => {
       const status = await net.access();
       await navigator.clipboard.writeText('Droply Web\n' + navigator.userAgent + '\n' +
-        'Server status: ' + status.state + '\nFile System Access: ' + (typeof showDirectoryPicker === 'function'));
+        'Server status: ' + status.state + '\nConnection stage: ' + status.stage + '\nLast connection failure: ' + status.failure + '\nFile System Access: ' + (typeof showDirectoryPicker === 'function'));
     },
     notify: (kind, body) => {
       const preference = { friend: 'friendNotifications', accepted: 'friendNotifications', incoming: 'incomingNotifications',
