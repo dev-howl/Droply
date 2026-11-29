@@ -5,7 +5,7 @@ html[data-theme=light] body{background:radial-gradient(900px 500px at 50% 38%,rg
 html[data-theme=light] #titlebar{color:var(--text)}
 html[data-theme=light] .rail{background:var(--rail)}
 html[data-theme=light] .rbtn{color:var(--mute)}
-html[data-theme=light] .fr .dot,html[data-theme=light] #count{border-color:var(--rail)}
+html[data-theme=light] .fr .dot{border-color:var(--rail)}
 html[data-theme=light] .codebox{background:var(--code)}
 html[data-theme=light] .link span{background:var(--card);border-color:var(--card2)}
 html[data-theme=light] #drop h2,html[data-theme=light] .st{color:var(--text)}

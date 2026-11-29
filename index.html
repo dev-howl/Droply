@@ -24,7 +24,9 @@ body.rightWindowControls #titlebar{padding-right:162px}
 .rbtn{width:56px;height:56px;flex:none;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#9aa7bd;background:transparent;border:0;cursor:pointer;position:relative;padding:0;margin:0;transition:.15s}
 .rbtn:hover{background:var(--card);color:var(--text);filter:none}
 .rbtn.active{background:linear-gradient(135deg,#5b5fe0,#7a5bd6);box-shadow:0 8px 22px rgba(100,90,220,.38);cursor:default}
-.rail #railAv{width:50px;height:50px;border-radius:14px;cursor:pointer;font-size:20px;flex:none}
+#railProfile{position:relative;flex:none}
+.rail #railAv,.rail .fav{width:50px;height:50px;border-radius:14px;font-size:20px}
+.rail #railAv{cursor:pointer}
 #gearBtn{width:44px;height:44px;border-radius:12px}
 .rsep{width:36px;height:1px;background:var(--line);flex:none}
 #frList{flex:1;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;gap:16px;padding:8px 0}
@@ -33,16 +35,16 @@ body.rightWindowControls #titlebar{padding-right:162px}
 .fr:hover{transform:scale(1.05)}
 html:not(.droply-android) .rail>.rbtn.active{transition:transform .15s,filter .15s}
 html:not(.droply-android) .rail>.rbtn.active:hover{transform:scale(1.05);filter:brightness(1.08)}
-html:not(.droply-android) #railAv{transition:transform .15s}
-html:not(.droply-android) #railAv:hover{transform:scale(1.05)}
-.fr.sel{box-shadow:0 0 0 2.5px var(--accent)}
-.rail .fav{width:50px;height:50px;border-radius:14px;font-size:20px}
+html:not(.droply-android) #railProfile{transition:transform .15s}
+html:not(.droply-android) #railProfile:hover{transform:scale(1.05)}
+.fr.sel .fav{outline:2px solid var(--accent);outline-offset:-2px}
 .fr .dot{position:absolute;left:-1px;bottom:-1px;width:15px;height:15px;border-radius:50%;background:#ef4444;border:3px solid #0d1524}
 .fr.on .dot{background:#22c55e}
 .frx{position:absolute;top:-7px;right:-7px;width:20px;height:20px;padding:0;border-radius:50%;background:#26334d;border:1px solid var(--line);color:#c4d0e6;display:flex;align-items:center;justify-content:center;opacity:.75;transition:.15s}
 .frx:hover{background:#7f1d1d;border-color:rgba(248,113,113,.6);color:#fff;opacity:1;filter:none}
 #reqDot{position:absolute;bottom:5px;right:5px;width:11px;height:11px;border-radius:50%;background:var(--gold);border:2px solid #0d1524}
-#count{position:absolute;top:-4px;right:-4px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #0d1524}
+#onlineFriendCount{position:absolute;top:-3px;right:-5px;min-width:20px;height:20px;padding:0 4px;border-radius:6px;background:var(--card2);color:var(--text);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;display:grid;place-items:center;border:1px solid var(--mute);pointer-events:none}
+#onlineFriendCount[hidden]{display:none}
 main{flex:1;display:flex;flex-direction:column;padding:16px 32px 24px;gap:20px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 h1{font-family:var(--cond);font-size:38px;line-height:56px;height:56px;font-weight:700;letter-spacing:-.01em;color:var(--gold)}
@@ -270,11 +272,14 @@ html[data-theme=light] body.rightWindowControls #titlebar::after{right:138px}
 <nav class="rail">
   <div class="rbtn active" title="Transfers"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M16 6c3.7 4.9 6.4 8.1 6.4 11.5a6.4 6.4 0 0 1-12.8 0C9.6 14.1 12.3 10.9 16 6z" fill="#fff"/></svg></div>
   <div class="rsep"></div>
-  <div id="railAv" class="av" title="Edit profile">?</div>
+  <div id="railProfile">
+    <div id="railAv" class="av" title="Edit profile">?</div>
+    <span id="onlineFriendCount" role="img" hidden></span>
+  </div>
   <div class="rsep"></div>
   <div id="frList"></div>
   <button class="rbtn" id="addFriendBtn" title="Add friend" aria-label="Add friend" aria-haspopup="dialog"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button class="rbtn" id="peopleBtn" title="Friend requests" aria-label="Friend requests" aria-haspopup="dialog" aria-controls="friendRequests"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6M21 20v-1a5 5 0 0 0-3.5-4.8"/></svg><span id="count">0</span><span id="reqDot" style="display:none"></span></button>
+  <button class="rbtn" id="peopleBtn" title="Friend requests" aria-label="Friend requests" aria-haspopup="dialog" aria-controls="friendRequests"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6M21 20v-1a5 5 0 0 0-3.5-4.8"/></svg><span id="reqDot" style="display:none"></span></button>
   <button class="rbtn" id="gearBtn" title="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </nav>
 
@@ -479,7 +484,10 @@ const byName = (a, b) => a.name.localeCompare(b.name);
 let activeReqTab = 'received';
 function renderPeers() {
   const on = new Set(peers.map(p => p.id));
-  $('#count').textContent = peers.length; $('#count').style.display = peers.length ? '' : 'none';
+  const badge = $('#onlineFriendCount');
+  badge.textContent = on.size > 99 ? '99+' : String(on.size);
+  badge.setAttribute('aria-label', on.size + (on.size === 1 ? ' friend online' : ' friends online'));
+  badge.hidden = on.size === 0;
   $('#reqDot').style.display = pendIn.length ? '' : 'none';
   renderReqs();
   const l = $('#list'); l.innerHTML = '';

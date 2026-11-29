@@ -107,11 +107,10 @@ test('Android native QR sharing uses a scoped read-only content URI and chooser'
 });
 
 test('Android QR preview is opt-in and cannot silently overwrite the installed Android identity', async () => {
-  const [gradle, manifest, native, workflow] = await Promise.all([
+  const [gradle, manifest, native] = await Promise.all([
     'android/app/build.gradle.kts',
     'android/app/src/main/AndroidManifest.xml',
-    'android/app/src/main/java/com/droply/android/MainActivity.kt',
-    '.github/workflows/android-qr-preview.yml'
+    'android/app/src/main/java/com/droply/android/MainActivity.kt'
   ].map(path => readFile(root + '/' + path, 'utf8')));
   assert.match(gradle, /findProperty\("droplyQrSharingPreview"\) == "true"/);
   assert.match(gradle, /applicationId = when \{[\s\S]*qrSharingPreview -> "com\.droply\.android\.qrpreview"[\s\S]*droplyNewInstall -> "com\.droply\.android\.release"[\s\S]*else -> "com\.droply\.android"/);
@@ -123,8 +122,4 @@ test('Android QR preview is opt-in and cannot silently overwrite the installed A
   assert.match(gradle, /"assets\/vendor\/qrcode\.js"/);
   assert.match(gradle, /"assets\/vendor\/jsQR\.js"/);
   assert.match(gradle, /"assets\/friend-qr\.js"/);
-  assert.match(workflow, /droplyQrSharingPreview=true/);
-  assert.match(workflow, /com\.droply\.android\.qrpreview/);
-  assert.match(workflow, /apksigner/);
-  assert.match(workflow, /--prerelease/);
 });

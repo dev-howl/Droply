@@ -3,8 +3,6 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
-    branches: [main]
-    paths: ['.github/release-request.json']
 permissions:
   contents: read
 concurrency:
@@ -79,10 +77,9 @@ jobs:
               codesign -dv --verbose=4 "$bundle" 2>&1 | grep -q '^Authority=Developer ID Application:'
             done
           fi
-      - name: Verify macOS app bundles contain their startup files
+      - name: Verify macOS notification resources
         if: runner.os == 'macOS'
         run: |
-          node scripts/verify-mac-packages.js dist
           for bundle in dist/mac*/Droply.app; do
             node scripts/mac-notification-sounds.js --verify "$bundle/Contents/Resources"
             player="$bundle/Contents/Resources/droply-system-sound"
@@ -90,38 +87,12 @@ jobs:
             codesign --verify --strict "$player"
             "$player" --validate "$bundle/Contents/Resources/Droply-chime-completed.wav"
           done
-      - name: Build and verify production Universal Mac installer
+      - name: Verify and checksum the Universal Mac DMG
         if: runner.os == 'macOS'
-        shell: bash
-        env:
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          set -euo pipefail
-          if [ -z "$CSC_LINK" ]; then unset CSC_LINK CSC_KEY_PASSWORD; fi
-          if [ -z "$APPLE_ID" ]; then unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; fi
-          npx electron-builder --config .github/universal-mac-release.build.cjs --mac --universal --publish never
-          node .github/verify-universal-mac-release.cjs dist-universal-release
-          for bundle in dist-universal-release/mac*/Droply.app; do
-            node scripts/mac-notification-sounds.js --verify "$bundle/Contents/Resources"
-            player="$bundle/Contents/Resources/droply-system-sound"
-            lipo "$player" -verify_arch arm64 x86_64
-            codesign --verify --strict "$player"
-            "$player" --validate "$bundle/Contents/Resources/Droply-chime-completed.wav"
-          done
-          if [ -n "${CSC_LINK:-}" ]; then
-            for bundle in dist-universal-release/mac*/Droply.app; do
-              test -d "$bundle"
-              codesign --verify --deep --strict "$bundle"
-              codesign -dv --verbose=4 "$bundle" 2>&1 | grep -q '^Authority=Developer ID Application:'
-            done
-          fi
-          cd dist-universal-release
+          node .github/verify-universal-mac-release.cjs dist
+          cd dist
           shasum -a 256 Droply-*-universal.dmg > SHA256SUMS-Universal-Mac.txt
-          cp Droply-*-universal.dmg SHA256SUMS-Universal-Mac.txt ../dist/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Droply-${{ matrix.os }}
@@ -129,9 +100,8 @@ jobs:
           path: |
             dist/*.exe
             dist/*.dmg
-            dist/*.zip
             dist/*.blockmap
-            dist/latest*.yml
+            dist/latest.yml
             dist/SHA256SUMS-Universal-Mac.txt
   build-android:
     runs-on: ubuntu-latest
@@ -186,6 +156,8 @@ jobs:
           badging=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk")
           grep -F "package: name='com.droply.android.release'" <<< "$badging"
           grep -F "versionName='$version'" <<< "$badging"
+          version_code=$(sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
+          test "$version_code" -gt 2008999
           mkdir -p release-assets
           cp "$apk" "release-assets/Droply-Android-$version.apk"
           cd release-assets
@@ -196,7 +168,7 @@ jobs:
           if-no-files-found: error
           path: release-assets/*
   release:
-    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: startsWith(github.ref, 'refs/tags/')
     needs: [build-desktop, build-android]
     runs-on: ubuntu-latest
     permissions:
@@ -222,46 +194,16 @@ jobs:
             if [ "$asset" != "release-assets/$safe" ]; then mv "$asset" "release-assets/$safe"; fi
           done
           test -f release-assets/latest.yml
-          test -f release-assets/latest-mac.yml
           version=$(node -p "require('./package.json').version")
           tag="v$version"
-          test -s "release-assets/Droply-$version-universal.dmg"
-          test -s "release-assets/Droply-Setup-$version.exe"
-          test -s "release-assets/Droply-Android-$version.apk"
+          test "$GITHUB_REF_NAME" = "$tag"
+          for installer in "Droply-$version-universal.dmg" "Droply-Setup-$version.exe" "Droply-Android-$version.apk"; do
+            test -s "release-assets/$installer"
+          done
+          test "$(find release-assets -maxdepth 1 -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.apk' \) | wc -l | tr -d ' ')" -eq 3
           (cd release-assets && sha256sum -c SHA256SUMS-Universal-Mac.txt && sha256sum -c SHA256SUMS-Android.txt)
-          if [ "$GITHUB_REF" = refs/heads/main ]; then
-            test "$(node -p "require('./.github/release-request.json').version")" = "$version"
-            if gh release view "$tag" >/dev/null 2>&1; then
-              echo "Release $tag already exists; refusing to overwrite published assets."
-              exit 1
-            fi
-          else
-            test "$GITHUB_REF_NAME" = "$tag"
-          fi
-          cat > release-notes.md <<'NOTES'
-          ## What's included
-
-          - Windows installer and in-app update metadata
-          - Native Universal macOS installer for Apple silicon and Intel, plus architecture-specific update assets (macOS 12 or later)
-          - macOS close-to-menu-bar with the Droply teardrop, right-aligned branding, and original notification chimes
-          - Android release APK for Android 10 and later
-
-          The Android APK appears as **Droply (New)**, installs alongside the older Android app, and has a separate device identity. Keep both apps installed until you have added your friends to the new installation. This preserves the existing app and its device data.
-
-          Web app and UI updates are available at https://waterme1on7r-byte.github.io/Droply/app/ .
-          NOTES
-          if [ "$GITHUB_REF" = refs/heads/main ] && [ "$(node -p "require('./.github/release-request.json').purpose || ''")" = "update-test" ]; then
-            printf '%s\n' '## Automatic update validation' '' 'Version-only maintenance release to validate the one-click update from 2.8.26. No application feature changes. Published as a stable release because the installed updater ignores prereleases.' '' 'This is a normal, usable Droply build.' > release-notes.md
-          fi
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" release-assets/* --clobber
-          else
-            gh release create "$tag" release-assets/* --target "$GITHUB_SHA" --draft --title "DROPLY $tag" --notes-file release-notes.md
+            echo "::error::Release $tag already exists. Use a new version."
+            exit 1
           fi
-          if [ "$GITHUB_REF" = refs/heads/main ]; then
-            # Promote only after every platform asset has uploaded and passed verification.
-            for asset in "Droply-$version-universal.dmg" "Droply-Setup-$version.exe" "Droply-Android-$version.apk"; do
-              gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$asset"
-            done
-            gh release edit "$tag" --draft=false --latest
-          fi
+          gh release create "$tag" release-assets/* --verify-tag --draft --title "Droply $version" --generate-notes

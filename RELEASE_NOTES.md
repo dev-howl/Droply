@@ -1,3 +1,9 @@
+# Droply 1.0.0
+
+- Show the online friend count in a badge at the top-right of your sidebar profile picture and align profile and friend avatar sizes.
+- Start the new version series with one Universal macOS DMG for Apple silicon and Intel, one Windows installer, and one signed Android APK in the same release.
+- Install 1.0.0 manually when moving from a 2.x desktop version. The signed Android release keeps a higher internal version code for in-place upgrades.
+
 # DROPLY 2.8.18
 
 - Add Show QR, Copy QR, and Save QR actions to accepted friends profiles across Windows, macOS, Android, and Web.

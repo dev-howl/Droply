@@ -15,7 +15,6 @@ buttons are not changed by this experiment.
 | Test page UI styles and download lookup | `docs/universal-mac-test/{style.css,preview.js}` |
 | Separate test build config | `.github/universal-mac-test.build.cjs` |
 | Universal binary and identity checks | `.github/verify-universal-mac-test.cjs` |
-| Test-only build and prerelease | `.github/workflows/universal-mac-test.yml` |
 | Website regression checks | `web/test/universal-mac-test.test.mjs` |
 
 ## Isolation (production safety)
@@ -27,7 +26,7 @@ buttons are not changed by this experiment.
 - Release: a GitHub **pre-release** with tag `universal-mac-test-vX.Y.Z-runN` and
   file `Droply-Universal-Test-X.Y.Z-universal.dmg`. This never replaces
   `releases/latest` or its stable Mac installers.
-- The workflow verifies x86_64 and arm64 code slices, preview bundle ID, package
+- The local verifier checks x86_64 and arm64 code slices, preview bundle ID, package
   identity, required startup files, and disk image before publishing.
 - The preview site only offers the test DMG once a matching published prerelease exists.
 - Do not rename the preview bundle to `Droply.app` or manually replace the stable app.
@@ -36,12 +35,11 @@ buttons are not changed by this experiment.
 
 ## Testing and promotion
 
-1. Wait for `Universal Mac test build` GitHub Action to complete successfully.
+1. Build and verify the test DMG locally if a fresh preview is needed.
 2. Open the preview URL and download the **test** DMG on Apple Silicon (M4) and Intel.
 3. Check that Finder shows `Droply Universal Test.app`; verify launching and basic transfers.
 4. Confirm normal `Droply.app`, its friends, and settings are unaffected.
 5. Only after explicit approval, make a *separate* production release change.
    Nothing in this folder automatically promotes the test build to stable.
 
-To generate another preview, manually dispatch the `Universal Mac test build` workflow
-on `main`, which produces a uniquely numbered prerelease.
+The combined release workflow produces the production Universal DMG. To build an isolated test DMG locally, run `npx electron-builder --config .github/universal-mac-test.build.cjs --mac --universal --publish never`, then `node .github/verify-universal-mac-test.cjs dist-universal-test`.

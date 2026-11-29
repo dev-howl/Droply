@@ -1,7 +1,7 @@
 {
   "name": "droply",
-  "version": "2.8.35",
-  "description": "Droply",
+  "version": "1.0.0",
+  "description": "Peer-to-peer file and folder sharing for macOS, Windows, and Android.",
   "main": "main.js",
   "author": "Droply",
   "license": "MIT",
@@ -63,22 +63,9 @@
       "signIgnore": ["droply-system-sound$"],
       "extraResources": [{ "from": "build/mac-notification-sounds", "to": ".", "filter": ["Droply-chime-*.wav"] }, { "from": "build/droply-system-sound", "to": "droply-system-sound" }],
       "icon": "build/icon-macos.png",
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "x64",
-            "arm64"
-          ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "x64",
-            "arm64"
-          ]
-        }
-      ],
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "mergeASARs": false,
+      "artifactName": "Droply-${version}-universal.${ext}",
       "category": "public.app-category.utilities"
     },
     "dmg": {

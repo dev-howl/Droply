@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const asar = require('@electron/asar');
 
-const dir = path.resolve(process.argv[2] || 'dist-universal-release');
+const dir = path.resolve(process.argv[2] || 'dist');
 const apps = [];
 function findApps(folder) {
   for (const e of fs.readdirSync(folder, { withFileTypes: true })) {

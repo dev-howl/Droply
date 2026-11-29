@@ -11,7 +11,6 @@ const stable = require('../../package.json').build;
 const preview = require('../../.github/universal-mac-test.build.cjs');
 const html = await readFile(root + 'docs/universal-mac-test/index.html', 'utf8');
 const script = await readFile(root + 'docs/universal-mac-test/preview.js', 'utf8');
-const workflow = await readFile(root + '.github/workflows/universal-mac-test.yml', 'utf8');
 const verifier = await readFile(root + '.github/verify-universal-mac-test.cjs', 'utf8');
 
 test('preview code, app ID, metadata and installer path are separate from stable Droply', () => {
@@ -25,11 +24,7 @@ test('preview code, app ID, metadata and installer path are separate from stable
   assert.equal(preview.mac.target[0].target, 'dmg');
   assert.deepEqual(preview.mac.target[0].arch, ['universal']);
   assert.ok(preview.mac.artifactName.includes('Universal-Test'));
-  assert.deepEqual(stable.mac.target[0].arch, ['x64', 'arm64'],
-    'Stable production installer targets must remain unchanged');
-  assert.match(workflow, /--config .github\/universal-mac-test\.build\.cjs --mac --universal --publish never/);
-  assert.match(workflow, /--prerelease/);
-  assert.match(workflow, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+  assert.deepEqual(stable.mac.target[0].arch, ['universal']);
   assert.match(verifier, /CFBundleIdentifier/);
   assert.match(verifier, /x86_64/);
   assert.match(verifier, /arm64/);
