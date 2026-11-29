@@ -4,7 +4,7 @@ const fs = require('node:fs/promises'), os = require('node:os'), path = require(
 const { releaseAsset, newer, allowedAssetUrl, downloadVerified, installedTarget, createMacUpdater } = require('../mac-updater');
 const data = Buffer.from('test installer contents');
 const sha = crypto.createHash('sha256').update(data).digest('hex');
-const url = 'https://github.com/waterme1on7r-byte/Droply/releases/download/v2.8.27/Droply-2.8.27-universal.dmg';
+const url = 'https://github.com/dev-howl/Droply/releases/download/v2.8.27/Droply-2.8.27-universal.dmg';
 function release() { return { tag_name: 'v2.8.27', draft: false, prerelease: false, assets: [{ name: 'Droply-2.8.27-universal.dmg', browser_download_url: url, digest: 'sha256:' + sha, size: data.length }] }; }
 test('only newer stable official Universal assets with a published SHA-256 are selected', () => {
   assert.equal(newer('2.8.27', '2.8.26'), true);

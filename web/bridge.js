@@ -75,7 +75,7 @@
         if (settings[preference]) new Notification('Droply', { body: body.slice(0, 240), silent: true });
       }).catch(() => {});
     },
-    openGithub: () => window.open('https://github.com/waterme1on7r-byte/Droply', '_blank', 'noopener,noreferrer'),
+    openGithub: () => window.open('https://github.com/dev-howl/Droply', '_blank', 'noopener,noreferrer'),
     openLog: () => window.alert('Browser diagnostics are available in the developer console. Do not share browser storage or credentials.'),
     checkUpdates: async () => {
       net.emit('update-status', { text: 'The web app updates when you reload this page.' });

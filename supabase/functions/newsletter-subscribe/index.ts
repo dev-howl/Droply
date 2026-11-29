@@ -7,7 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { CONSENT_VERSION, parseSignupPayload } from "../_shared/newsletter.ts";
 
 const MAX_BYTES = 2048;
-const HOME_ORIGIN = "https://waterme1on7r-byte.github.io";
+const HOME_ORIGIN = "https://dev-howl.github.io";
 const enc = new TextEncoder();
 const allowed = new Set(
   (Deno.env.get("NEWSLETTER_ALLOWED_ORIGINS") || HOME_ORIGIN)

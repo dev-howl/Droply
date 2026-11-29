@@ -24,13 +24,13 @@ To build the deployable static files without running the local server:
     npm run web:build
     npm run web:test
 
-The output is docs/app/ (ignored in git). The GitHub Pages workflow now builds it at `https://waterme1on7r-byte.github.io/Droply/app/`, alongside the marketing website at `/Droply/`. For the public build, GitHub Actions sets `DROPLY_PUBLIC_GATEWAY_URL=wss://droply-internal-preview.onrender.com`, allowing browser device registration and signaling through the separately hosted gateway.
+The output is docs/app/ (ignored in git). The GitHub Pages workflow now builds it at `https://dev-howl.github.io/Droply/app/`, alongside the marketing website at `/Droply/`. For the public build, GitHub Actions sets `DROPLY_PUBLIC_GATEWAY_URL=wss://droply-internal-preview.onrender.com`, allowing browser device registration and signaling through the separately hosted gateway.
 
 ## Public GitHub Pages edition
 
-The public website's **Use Droply Web** button opens `https://waterme1on7r-byte.github.io/Droply/app/`. GitHub Pages serves static app files quickly, while a separate gateway handles WebSocket signaling and browser device registration. `web/build.mjs` only appends a public WSS gateway URL, not credentials, to the built app configuration.
+The public website's **Use Droply Web** button opens `https://dev-howl.github.io/Droply/app/`. GitHub Pages serves static app files quickly, while a separate gateway handles WebSocket signaling and browser device registration. `web/build.mjs` only appends a public WSS gateway URL, not credentials, to the built app configuration.
 
-Configure the existing gateway service with `WEB_PUBLIC_ALLOWED_ORIGINS=https://waterme1on7r-byte.github.io` (the **origin** without `/Droply` or a trailing slash). The gateway permits only public `POST /auth/register`, `POST /auth/enroll` and `/device` WebSocket signaling with that origin. Private preview files at `/internal/preview/` **remain password protected**. The production signaling server still requires no origin or database changes.
+Configure the existing gateway service with `WEB_PUBLIC_ALLOWED_ORIGINS=https://dev-howl.github.io` (the **origin** without `/Droply` or a trailing slash). The gateway permits only public `POST /auth/register`, `POST /auth/enroll` and `/device` WebSocket signaling with that origin. Private preview files at `/internal/preview/` **remain password protected**. The production signaling server still requires no origin or database changes.
 
 The public release uses a **new browser identity** under the GitHub Pages origin. Identities and friend lists saved while using the private Render preview **do not migrate automatically**, because browser IndexedDB is scoped to its origin. Users should exchange the new public device code with friends.
 
@@ -42,7 +42,7 @@ Deploy the feature branch as a **separate Render web service**. Do not modify or
 
 Use the following settings for the new Render service:
 
-    Repository: https://github.com/waterme1on7r-byte/Droply
+    Repository: https://github.com/dev-howl/Droply
     Branch: feature/droply-web-app
     Runtime: Node
     Build: npm --prefix server ci && DROPLY_PRIVATE_PREVIEW=1 node web/build.mjs
@@ -59,7 +59,7 @@ The password is server-side only, never committed or placed in client assets. Th
 
     https://<your-preview-host>.onrender.com/internal/preview/
 
-The **private preview HTML/JS/CSS** and its same-origin API and WebSocket connections require a time-limited HttpOnly SameSite=Lax session cookie. The password is entered into a server-side login form over HTTPS; failed logins are rate limited. The separate **public GitHub Pages client** uses CORS and WebSocket connections only from an explicitly configured `WEB_PUBLIC_ALLOWED_ORIGINS=https://waterme1on7r-byte.github.io` and authenticates to the upstream signaling server with its own device token. The preview password is not embedded in the public app; the gateway never relays file bytes.
+The **private preview HTML/JS/CSS** and its same-origin API and WebSocket connections require a time-limited HttpOnly SameSite=Lax session cookie. The password is entered into a server-side login form over HTTPS; failed logins are rate limited. The separate **public GitHub Pages client** uses CORS and WebSocket connections only from an explicitly configured `WEB_PUBLIC_ALLOWED_ORIGINS=https://dev-howl.github.io` and authenticates to the upstream signaling server with its own device token. The preview password is not embedded in the public app; the gateway never relays file bytes.
 
 **Important:** The preview uses the production signaling server's existing device records. New browser profiles will register against its database and may appear in friends' presence lists, even though the preview hosting and password are separate. Avoid test spam and do not reset the production database. Device identities created on this preview origin will not automatically migrate to any future public domain.
 

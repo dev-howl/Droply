@@ -2,7 +2,7 @@
 
 The admin panel now uses an **unlinked, noindex HTML login screen** on GitHub Pages with a protected Supabase Edge Function (`contact-admin`) for API requests. The earlier Supabase-hosted URL redirects to the corrected web page.
 
-Open: https://waterme1on7r-byte.github.io/Droply/portal/contact-inbox.html
+Open: https://dev-howl.github.io/Droply/portal/contact-inbox.html
 
 **Security boundary:** The HTML login screen is technically public because GitHub Pages and the GitHub repository are public. Only users who pass server-side authentication can read or update inbox data. Keeping a link unlisted does not make its contents private.
 

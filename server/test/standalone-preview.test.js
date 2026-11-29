@@ -40,7 +40,7 @@ test('private preview protects assets and proxies authenticated API and WebSocke
     env: { WEB_PREVIEW_PASSWORD: password,
       SIGNALING_UPSTREAM_URL: 'ws://127.0.0.1:' + upstreamHttp.address().port,
       PREVIEW_LOCAL_HTTP: '1',
-      WEB_PUBLIC_ALLOWED_ORIGINS: 'https://waterme1on7r-byte.github.io' }
+      WEB_PUBLIC_ALLOWED_ORIGINS: 'https://dev-howl.github.io' }
   });
   await listen(proxy.server);
   t.after(() => proxy.close());
@@ -101,7 +101,7 @@ test('private preview protects assets and proxies authenticated API and WebSocke
   assert.deepEqual(await register.json(), { id: 'tester' });
   // Public Pages can authenticate its own device via the same gateway, but
   // cannot read private preview app files or use other origins.
-  const pagesOrigin = 'https://waterme1on7r-byte.github.io';
+  const pagesOrigin = 'https://dev-howl.github.io';
   const preflight = await fetch(base + '/auth/register', {
     method: 'OPTIONS',
     headers: { Origin: pagesOrigin, 'Access-Control-Request-Method': 'POST',
@@ -231,10 +231,10 @@ test('private preview refuses weak credentials and insecure remote signaling', (
   }), /SIGNALING_UPSTREAM_URL/);
   assert.throws(() => createPreviewServer({
     env: { WEB_PREVIEW_PASSWORD: password, SIGNALING_UPSTREAM_URL: 'wss://good.example',
-      WEB_PUBLIC_ALLOWED_ORIGINS: 'https://waterme1on7r-byte.github.io/' }
+      WEB_PUBLIC_ALLOWED_ORIGINS: 'https://dev-howl.github.io/' }
   }), /WEB_PUBLIC_ALLOWED_ORIGINS/);
   assert.throws(() => createPreviewServer({
     env: { WEB_PREVIEW_PASSWORD: password, SIGNALING_UPSTREAM_URL: 'wss://good.example',
-      WEB_PUBLIC_ALLOWED_ORIGINS: 'http://waterme1on7r-byte.github.io' }
+      WEB_PUBLIC_ALLOWED_ORIGINS: 'http://dev-howl.github.io' }
   }), /WEB_PUBLIC_ALLOWED_ORIGINS/);
 });

@@ -500,7 +500,7 @@ class DroplyBackend(val activity: MainActivity, private val webView: WebView) {
         try { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) { }
     }
 
-    fun checkUpdates() = openExternal("https://github.com/waterme1on7r-byte/Droply/releases")
+    fun checkUpdates() = openExternal("https://github.com/dev-howl/Droply/releases")
 
     fun copyDiagnostics() {
         val details = "DROPLY Android ${BuildConfig.VERSION_NAME}\nOS: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nDevice mode: $deviceMode\nTheme: ${settings().optString("theme")}\nConnection: $accessState"

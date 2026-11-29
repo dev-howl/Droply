@@ -9,8 +9,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
-const ADMIN_UI_ORIGIN = "https://waterme1on7r-byte.github.io";
-const ADMIN_UI_URL = "https://waterme1on7r-byte.github.io/Droply/portal/contact-inbox.html";
+const ADMIN_UI_ORIGIN = "https://dev-howl.github.io";
+const ADMIN_UI_URL = "https://dev-howl.github.io/Droply/portal/contact-inbox.html";
 const TOKEN_LIFETIME_SECONDS = 45 * 60;
 const MAX_BODY_BYTES = 1024;
 const ADMIN_USERS = new Set(["anil", "cenk"]);

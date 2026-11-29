@@ -68,7 +68,7 @@ Edge Functions automatically receive SUPABASE_URL and a server-side secret key (
 
 The Edge Function defaults to the website origin:
 
-    https://waterme1on7r-byte.github.io
+    https://dev-howl.github.io
 
 If you add a custom domain, set NEWSLETTER_ALLOWED_ORIGINS to its origin (https://host, without any /path) in Supabase Edge Function secrets and redeploy. Multiple origins may be comma separated. CORS is not a substitute for bot or rate-limit protection.
 
@@ -81,7 +81,7 @@ No IP address is stored by this implementation. Only email, time of opt-in, cons
 Send this request after deployment (replace zyppzqwqacvdnfiajbpp):
 
     curl -i -X POST https://zyppzqwqacvdnfiajbpp.supabase.co/functions/v1/newsletter-subscribe \
-      -H 'Origin: https://waterme1on7r-byte.github.io' \
+      -H 'Origin: https://dev-howl.github.io' \
       -H 'Content-Type: application/json' \
       --data '{"email":"test@example.com","consent":true,"website":""}'
 

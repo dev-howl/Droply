@@ -56,7 +56,7 @@ function createDesktop({ app, ipcMain, dialog, shell, clipboard, fromUI, toUI, w
   function record(item) { history.unshift({ ...item, date: new Date().toISOString(), id: require('crypto').randomUUID() }); history = history.slice(0, 300); try { write('history', history); } catch (e) { log('Could not save transfer history', e); } toUI('history-changed', history); }
   handle('record-transfer', item => { if (!item || !['out', 'in'].includes(item.direction) || !['done', 'error', 'cancelled'].includes(item.state)) return; record({ name: String(item.name || '').slice(0, 240), peer: String(item.peer || '').slice(0, 40), direction: item.direction, state: item.state, message: String(item.message || '').slice(0, 160) }); });
   handle('history-file', (id, reveal) => { const item = history.find(h => h.id === id); if (!item || !item.path) return; return reveal ? shell.showItemInFolder(item.path) : shell.openPath(item.path); });
-  handle('open-github', () => shell.openExternal('https://github.com/waterme1on7r-byte/Droply'));
+  handle('open-github', () => shell.openExternal('https://github.com/dev-howl/Droply'));
   handle('open-log', () => { const p = path.join(app.getPath('userData'), 'droply.log'); fs.appendFileSync(p, ''); return shell.openPath(p); });
   handle('copy-diagnostics', () => { clipboard.writeText(`DROPLY ${app.getVersion()}\nOS: ${process.platform} ${os.release()} ${process.arch}\nElectron: ${process.versions.electron}\nTheme: ${settings.theme}\nBackground mode: ${settings.tray}`); return true; });
   return { settings, appearance, record, directory(tid) { return destinations.get(tid)?.dir || settings.downloadDir; }, target(tid, name, size) {

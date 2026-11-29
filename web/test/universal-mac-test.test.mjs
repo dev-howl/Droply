@@ -77,7 +77,7 @@ const tag = 'universal-mac-test-v2.8.19-run42';
 const assetName = 'Droply-Universal-Test-2.8.19-universal.dmg';
 const asset = {
   name: assetName, size: 240000000,
-  browser_download_url: 'https://github.com/waterme1on7r-byte/Droply/releases/download/' + tag + '/' + assetName
+  browser_download_url: 'https://github.com/dev-howl/Droply/releases/download/' + tag + '/' + assetName
 };
 
 test('download stays disabled until test prerelease actually exists', async () => {

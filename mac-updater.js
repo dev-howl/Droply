@@ -7,8 +7,8 @@ const { promisify } = require('node:util');
 const { Readable, Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const exec = promisify(execFile);
-const releaseRoot = 'https://github.com/waterme1on7r-byte/Droply/releases/download/';
-const apiUrl = 'https://api.github.com/repos/waterme1on7r-byte/Droply/releases/latest';
+const releaseRoot = 'https://github.com/dev-howl/Droply/releases/download/';
+const apiUrl = 'https://api.github.com/repos/dev-howl/Droply/releases/latest';
 const maxSize = 1024 * 1024 * 1024;
 const versionParts = v => typeof v === 'string' && /^\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(v) ? v.split('.').map(Number) : null;
 function newer(a, b) {

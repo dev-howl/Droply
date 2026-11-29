@@ -9,7 +9,7 @@ import { normalizeEmail } from "../_shared/newsletter.ts";
 const encoder = new TextEncoder();
 const MAX_BYTES = 8192;
 const allowed = new Set(
-  (Deno.env.get("CONTACT_ALLOWED_ORIGINS") || "https://waterme1on7r-byte.github.io")
+  (Deno.env.get("CONTACT_ALLOWED_ORIGINS") || "https://dev-howl.github.io")
     .split(",").map((s) => s.trim()).filter(Boolean)
 );
 

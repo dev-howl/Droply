@@ -7,7 +7,7 @@
   const retry = document.getElementById('retry');
   if (!link || !status || !version || !retry) return;
 
-  const releasePrefix = 'https://github.com/waterme1on7r-byte/Droply/releases/download/';
+  const releasePrefix = 'https://github.com/dev-howl/Droply/releases/download/';
   const tagPattern = /^universal-mac-test-v\d+(?:\.\d+){2,3}-run\d+$/;
   const assetPattern = /^Droply-Universal-Test-\d+(?:\.\d+){2,3}-universal\.dmg$/;
   const assetIsValid = (asset, tag) => !!asset &&
@@ -41,7 +41,7 @@
     retry.disabled = true;
     status.textContent = 'Checking for a verified Universal Mac test build…';
     try {
-      const response = await fetch('https://api.github.com/repos/waterme1on7r-byte/Droply/releases?per_page=50', {
+      const response = await fetch('https://api.github.com/repos/dev-howl/Droply/releases?per_page=50', {
         headers: { Accept: 'application/vnd.github+json' },
         cache: 'no-store'
       });

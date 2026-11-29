@@ -8,7 +8,7 @@
 
   // Keep this published release as a working fallback when GitHub's API is unavailable.
   // The static href values in docs/index.html point to this same Universal DMG.
-  const releaseBase = 'https://github.com/waterme1on7r-byte/Droply/releases/download/';
+  const releaseBase = 'https://github.com/dev-howl/Droply/releases/download/';
   const fallbackUrl = releaseBase + 'v1.0.0/Droply-1.0.0-universal.dmg';
 
   function apply(url, version, size) {
@@ -39,12 +39,12 @@
     const cardVersion = card?.querySelector('.download-specs span:last-child');
     if (cardVersion) cardVersion.textContent = 'v' + version + (Number.isFinite(asset.size) && asset.size > 0 ? ' · ' + (platform === 'android' ? (asset.size / 1e6).toFixed(1) : Math.round(asset.size / 1e6)) + ' MB' : '');
     const allFiles = card?.querySelector('.download-other');
-    if (allFiles) allFiles.href = 'https://github.com/waterme1on7r-byte/Droply/releases/tag/' + tag;
+    if (allFiles) allFiles.href = 'https://github.com/dev-howl/Droply/releases/tag/' + tag;
   }
 
   async function refreshLatestRelease() {
     try {
-      const response = await fetch('https://api.github.com/repos/waterme1on7r-byte/Droply/releases/latest', {
+      const response = await fetch('https://api.github.com/repos/dev-howl/Droply/releases/latest', {
         headers: { Accept: 'application/vnd.github+json' }
       });
       if (!response.ok) return;

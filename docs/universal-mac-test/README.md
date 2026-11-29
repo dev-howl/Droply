@@ -1,6 +1,6 @@
 # Droply Universal Mac — ISOLATED TEST CLONE
 
-**Test page:** https://waterme1on7r-byte.github.io/Droply/universal-mac-test/
+**Test page:** https://dev-howl.github.io/Droply/universal-mac-test/
 
 This folder is intentionally separate from `docs/index.html` (the live website).
 The page reproduces **only the Mac download experience** and is visibly labelled

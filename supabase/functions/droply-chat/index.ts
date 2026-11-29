@@ -7,7 +7,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { getSupportReply } from "./guide.ts";
 
-const allowed = new Set((Deno.env.get("CHAT_ALLOWED_ORIGINS") || "https://waterme1on7r-byte.github.io").split(",").map(s => s.trim()).filter(Boolean));
+const allowed = new Set((Deno.env.get("CHAT_ALLOWED_ORIGINS") || "https://dev-howl.github.io").split(",").map(s => s.trim()).filter(Boolean));
 const encoder = new TextEncoder();
 const MAX_BYTES = 24000;
 type Message = { role: "user" | "assistant"; content: string };

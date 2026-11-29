@@ -51,7 +51,7 @@ class DroplyBridge(private val backend: DroplyBackend) {
         backend.showHistoryFile(values.optString(0), values.optBoolean(1), callbackId)
     }
 
-    @JavascriptInterface fun openGithub() = backend.openExternal("https://github.com/waterme1on7r-byte/Droply")
+    @JavascriptInterface fun openGithub() = backend.openExternal("https://github.com/dev-howl/Droply")
     @JavascriptInterface fun openLog() = backend.openLog()
     @JavascriptInterface fun copyDiagnostics() = backend.copyDiagnostics()
     @JavascriptInterface fun checkUpdates() = backend.checkUpdates()

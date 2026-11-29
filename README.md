@@ -5,12 +5,12 @@
   <p><strong>Send files and folders directly to friends.</strong></p>
   <p>Pair with a device code or QR code and share over an encrypted connection.</p>
 
-  <a href="https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-1.0.0-universal.dmg"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS-334155?style=for-the-badge&amp;logo=apple"></a>
-  <a href="https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-Setup-1.0.0.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-2563eb?style=for-the-badge"></a>
-  <a href="https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-Android-1.0.0.apk"><img alt="Download the Android APK" src="https://img.shields.io/badge/Download-Android%20APK-15803d?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
-  <a href="https://waterme1on7r-byte.github.io/Droply/app/"><img alt="Open Droply Web" src="https://img.shields.io/badge/Open-Droply%20Web-6d28d9?style=for-the-badge"></a>
+  <a href="https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-1.0.0-universal.dmg"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS-334155?style=for-the-badge&amp;logo=apple"></a>
+  <a href="https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-Setup-1.0.0.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-2563eb?style=for-the-badge"></a>
+  <a href="https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-Android-1.0.0.apk"><img alt="Download the Android APK" src="https://img.shields.io/badge/Download-Android%20APK-15803d?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
+  <a href="https://dev-howl.github.io/Droply/app/"><img alt="Open Droply Web" src="https://img.shields.io/badge/Open-Droply%20Web-6d28d9?style=for-the-badge"></a>
 
-  <p><a href="https://github.com/waterme1on7r-byte/Droply/releases/latest">Latest release</a> · <a href="#features">Features</a> · <a href="#build-from-source">Build from source</a></p>
+  <p><a href="https://github.com/dev-howl/Droply/releases/latest">Latest release</a> · <a href="#features">Features</a> · <a href="#build-from-source">Build from source</a></p>
 </div>
 
 ---
@@ -36,16 +36,16 @@
 
 | Platform | Installer | Requirements |
 | --- | --- | --- |
-| macOS | [Universal DMG](https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-1.0.0-universal.dmg) | macOS 12+, Apple silicon or Intel |
-| Windows | [Windows installer](https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-Setup-1.0.0.exe) | Windows 10+, 64-bit |
-| Android | [Signed APK](https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-Android-1.0.0.apk) | Android 10+ |
-| Web | [Open Droply Web](https://waterme1on7r-byte.github.io/Droply/app/) | Browser preview |
+| macOS | [Universal DMG](https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-1.0.0-universal.dmg) | macOS 12+, Apple silicon or Intel |
+| Windows | [Windows installer](https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-Setup-1.0.0.exe) | Windows 10+, 64-bit |
+| Android | [Signed APK](https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-Android-1.0.0.apk) | Android 10+ |
+| Web | [Open Droply Web](https://dev-howl.github.io/Droply/app/) | Browser preview |
 
 The macOS installer may require manual Gatekeeper approval. On Android, the APK appears as **Droply (New)** and uses a separate device identity from the legacy app.
 
 ## Droply Web
 
-Use device codes, friend requests, and peer-to-peer transfers directly in your browser. Chrome and Edge can stream incoming files to a folder you choose. Browsers that use the in-memory download fallback have a 64 MiB limit per transfer. [Open Droply Web](https://waterme1on7r-byte.github.io/Droply/app/) · [Browser compatibility and local development](web/README.md)
+Use device codes, friend requests, and peer-to-peer transfers directly in your browser. Chrome and Edge can stream incoming files to a folder you choose. Browsers that use the in-memory download fallback have a 64 MiB limit per transfer. [Open Droply Web](https://dev-howl.github.io/Droply/app/) · [Browser compatibility and local development](web/README.md)
 
 ## Privacy and security
 
@@ -69,7 +69,7 @@ See [Device access and security](ACCESS_ROLLOUT.md) and [signaling server docume
 ### Run the desktop app
 
 ```sh
-git clone https://github.com/waterme1on7r-byte/Droply.git
+git clone https://github.com/dev-howl/Droply.git
 cd Droply
 npm ci
 ```
