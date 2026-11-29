@@ -24,7 +24,7 @@ To build the deployable static files without running the local server:
     npm run web:build
     npm run web:test
 
-The output is docs/app/ (ignored in git). The GitHub Pages workflow now builds it at `https://dev-howl.github.io/Droply/app/`, alongside the marketing website at `/Droply/`. For the public build, GitHub Actions sets `DROPLY_PUBLIC_GATEWAY_URL=wss://droply-internal-preview.onrender.com`, allowing browser device registration and signaling through the separately hosted gateway.
+The output is docs/app/ (ignored in git). The GitHub Pages workflow now builds it at `https://dev-howl.github.io/Droply/app/`, alongside the marketing website at `/Droply/`. For the public build, GitHub Actions sets `DROPLY_PUBLIC_GATEWAY_URL=wss://droply-web-gateway.onrender.com`, allowing browser device registration and signaling through the separately hosted gateway.
 
 ## Public GitHub Pages edition
 
@@ -53,7 +53,7 @@ Use the following settings for the new Render service:
 Set these variables **on the new preview service only**:
 
     WEB_PREVIEW_PASSWORD=<unique-random-secret-at-least-24-characters>
-    SIGNALING_UPSTREAM_URL=wss://droply-server-91kh.onrender.com
+    SIGNALING_UPSTREAM_URL=wss://<standalone-signaling-host>
 
 The password is server-side only, never committed or placed in client assets. The standalone test gateway exposes a private login page at:
 
