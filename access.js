@@ -1,4 +1,5 @@
 'use strict';
+// Device registration, recovery and authenticated signaling for the desktop app.
 const fs=require('fs'),path=require('path');
 const WebSocket=require('ws');
 function validateServer(value){const u=new URL(value);if(u.username||u.password||u.search||u.hash)throw Error('Server URL must not contain credentials or query parameters');if(u.protocol!=='wss:'&&!(u.protocol==='ws:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)))throw Error('Secure WSS is required outside localhost');return u;}

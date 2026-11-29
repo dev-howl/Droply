@@ -9,7 +9,7 @@
   // Keep this published release as a working fallback when GitHub's API is unavailable.
   // The static href values in docs/index.html point to this same Universal DMG.
   const releaseBase = 'https://github.com/waterme1on7r-byte/Droply/releases/download/';
-  const fallbackUrl = releaseBase + 'v2.8.29/Droply-2.8.29-universal.dmg';
+  const fallbackUrl = releaseBase + 'v1.0.0/Droply-1.0.0-universal.dmg';
 
   function apply(url, version, size) {
     hero.href = url;
@@ -26,7 +26,7 @@
       sizeLabel.textContent = Math.round(size / 1e6) + ' MB';
   }
 
-  apply(fallbackUrl, '2.8.29', 224222643);
+  apply(fallbackUrl, '1.0.0', 224315605);
 
   function applyNativeDownload(platform, asset, version, tag) {
     const heroButton = document.getElementById('hero-' + platform);
@@ -53,7 +53,7 @@
           !Array.isArray(release.assets)) return;
       const version = release.tag_name.slice(1);
       // A stale API response must not downgrade the verified static downloads.
-      const baseline = [2, 8, 29];
+      const baseline = [1, 0, 0];
       const parts = version.split('.').map(Number);
       for (let i = 0; i < 3; i++) {
         if (parts[i] < baseline[i]) return;

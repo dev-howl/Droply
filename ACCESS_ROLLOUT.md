@@ -1,6 +1,6 @@
 # Device access
 
-DROPLY 2.8 connects new installations automatically. Users share a device code, add a friend and approve transfers. Invitations and administrator approval are not part of normal onboarding.
+Droply connects new installations automatically. Users share a device code, add a friend and approve transfers. Invitations and administrator approval are not part of normal onboarding.
 
 The desktop main process generates a random per-device credential and encrypts it with Electron safeStorage before registering with the HTTPS server. The renderer never receives the credential. Existing registrations retain their identity, profile and friends. Registration retries reuse the saved credential; a different credential cannot replace an existing identity or revive a revoked one.
 

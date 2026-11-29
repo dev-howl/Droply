@@ -1,4 +1,4 @@
-# Isolated newsletter backend configuration.
+# Backend configuration for the website newsletter, contact and support functions.
 # This file does not configure or change the Droply desktop app or its signaling server.
 project_id = "droply-newsletter"
 

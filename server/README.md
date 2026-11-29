@@ -1,6 +1,6 @@
 # DROPLY signaling server
 
-The current desktop app connects automatically. Users share their device codes, add friends and approve incoming transfers; normal onboarding does not require an invitation or administrator.
+Droply 1.0.0 desktop clients connect automatically. Users share their device codes, add friends and approve incoming transfers; normal onboarding does not require an invitation or administrator.
 
 ## Run and deploy
 
