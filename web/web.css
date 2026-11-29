@@ -1068,3 +1068,8 @@ html.droply-web #drop > .web-mobile-upload-hint { display: none; }
     border-radius: 50%; background: var(--card2); color: var(--text);
   }
 }
+
+@media (orientation: portrait) and (max-width: 600px) {
+  html.droply-web .strip-heading { margin-bottom: 14px; }
+  html.droply-web #webFriendsStrip { margin-bottom: -11px; }
+}
