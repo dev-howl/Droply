@@ -190,9 +190,9 @@
         if (hint) hint.after(actions);
         else if (title) title.after(actions);
         else drop.append(actions);
-        const mobileHint = document.createElement('p');
+        const mobileHint = document.createElement('h2');
         mobileHint.className = 'web-mobile-upload-hint';
-        mobileHint.textContent = 'Choose a friend before sending a file.';
+        mobileHint.textContent = 'Drop/Select files to send';
         actions.before(mobileHint);
         actions.querySelector('.web-add-friend').addEventListener('click', event => {
           event.stopPropagation();
