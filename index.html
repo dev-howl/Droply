@@ -43,8 +43,10 @@ html:not(.droply-android) #railProfile:hover{transform:scale(1.05)}
 .frx{position:absolute;top:-7px;right:-7px;width:20px;height:20px;padding:0;border-radius:50%;background:#26334d;border:1px solid var(--line);color:#c4d0e6;display:flex;align-items:center;justify-content:center;opacity:.75;transition:.15s}
 .frx:hover{background:#7f1d1d;border-color:rgba(248,113,113,.6);color:#fff;opacity:1;filter:none}
 #reqDot{position:absolute;bottom:5px;right:5px;width:11px;height:11px;border-radius:50%;background:var(--gold);border:2px solid #0d1524}
-#onlineFriendCount{position:absolute;top:-3px;right:-5px;min-width:20px;height:20px;padding:0 4px;border-radius:6px;background:var(--card2);color:var(--text);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;display:grid;place-items:center;border:1px solid var(--mute);pointer-events:none}
+#onlineFriendCount{position:absolute;top:-3px;right:-5px;min-width:20px;height:20px;padding:0 4px;border-radius:6px;background:var(--card2);color:var(--text);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;display:grid;place-items:center;border:1px solid var(--mute)}
 #onlineFriendCount[hidden]{display:none}
+#onlineFriendTooltip{display:none;position:fixed;z-index:1000;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--card2);color:var(--text);font-size:12px;white-space:nowrap;pointer-events:none}
+#onlineFriendCount:hover + #onlineFriendTooltip{display:block}
 main{flex:1;display:flex;flex-direction:column;padding:16px 32px 24px;gap:20px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 h1{font-family:var(--cond);font-size:38px;line-height:56px;height:56px;font-weight:700;letter-spacing:-.01em;color:var(--gold)}
@@ -275,6 +277,7 @@ html[data-theme=light] body.rightWindowControls #titlebar::after{right:138px}
   <div id="railProfile">
     <div id="railAv" class="av" title="Edit profile">?</div>
     <span id="onlineFriendCount" role="img" hidden></span>
+    <span id="onlineFriendTooltip" aria-hidden="true"></span>
   </div>
   <div class="rsep"></div>
   <div id="frList"></div>
@@ -454,6 +457,14 @@ window.addEventListener('resize', hideFriendHover);
 document.addEventListener('scroll', hideFriendHover, true);
 document.addEventListener('pointerdown', hideFriendHover, true);
 window.addEventListener('blur', hideFriendHover);
+
+$('#onlineFriendCount').addEventListener('mouseenter', () => {
+  const badge = $('#onlineFriendCount').getBoundingClientRect();
+  const tooltip = $('#onlineFriendTooltip');
+  tooltip.style.left = Math.max(8, Math.min(badge.right + 8, innerWidth - tooltip.offsetWidth - 8)) + 'px';
+  tooltip.style.top = Math.max(8, Math.min(badge.top + (badge.height - tooltip.offsetHeight) / 2,
+    innerHeight - tooltip.offsetHeight - 8)) + 'px';
+});
 function resizeImage(file) {
   return new Promise(res => {
     const img = new Image();
@@ -486,7 +497,9 @@ function renderPeers() {
   const on = new Set(peers.map(p => p.id));
   const badge = $('#onlineFriendCount');
   badge.textContent = on.size > 99 ? '99+' : String(on.size);
-  badge.setAttribute('aria-label', on.size + (on.size === 1 ? ' friend online' : ' friends online'));
+  const onlineLabel = on.size + (on.size === 1 ? ' friend online' : ' friends online');
+  badge.setAttribute('aria-label', onlineLabel);
+  $('#onlineFriendTooltip').textContent = onlineLabel;
   badge.hidden = on.size === 0;
   $('#reqDot').style.display = pendIn.length ? '' : 'none';
   renderReqs();
