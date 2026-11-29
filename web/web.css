@@ -992,7 +992,8 @@ html.droply-web.droply-iphone #pair .link>span { margin:0; }
   html.droply-web #pair > .pcard small { font-size:10px; }
 }
 
-html.droply-web .web-profile-qr { display: none; }
+html.droply-web .web-profile-qr,
+html.droply-web #drop > .web-mobile-upload-hint { display: none; }
 @media (max-width: 600px) {
   html.droply-web .web-profile-qr { display: flex; margin-top: 8px; }
   html.droply-web #frList .frx { top: 0; right: 0; }
@@ -1002,8 +1003,20 @@ html.droply-web .web-profile-qr { display: none; }
   html.droply-web #drop {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
-  html.droply-web .web-upload-actions { margin: 0 auto; width: min(100%, 340px); }
-  html.droply-web .web-upload-actions button { min-height: 44px; }
+  html.droply-web #drop > .web-mobile-upload-hint {
+    display: block; margin: 0 0 12px; text-align: center; color: var(--mute);
+  }
+  html.droply-web .web-upload-actions {
+    margin: 0 auto; width: min(100%, 340px); gap: 10px; padding: 0;
+    border: 0; background: transparent; box-shadow: none;
+  }
+  html.droply-web .web-upload-actions button {
+    flex-direction: column; gap: 8px; min-height: 90px; border-radius: 16px;
+  }
+  html.droply-web .web-upload-actions button svg { width: 24px; height: 24px; }
+  html.droply-web .web-upload-actions .web-add-friend {
+    background: var(--card2); color: var(--text); border: 1px solid var(--line);
+  }
   html.droply-web #pair > .pcard {
     flex-direction: column; justify-content: center; text-align: center;
     min-height: 98px; gap: 5px; padding: 8px 6px;
