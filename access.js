@@ -1,10 +1,14 @@
 'use strict';
 // Device registration, recovery and authenticated signaling for the desktop app.
-const fs=require('fs'),path=require('path');
+const fs=require('fs'),path=require('path'),crypto=require('node:crypto');
 const WebSocket=require('ws');
 function validateServer(value){const u=new URL(value);if(u.username||u.password||u.search||u.hash)throw Error('Server URL must not contain credentials or query parameters');if(u.protocol!=='wss:'&&!(u.protocol==='ws:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)))throw Error('Secure WSS is required outside localhost');return u;}
 function createAccess({app,ipcMain,safeStorage,fromUI,toUI,getProfile,serverURL,fetcher=fetch,Socket=WebSocket}){
- const base=validateServer(serverURL),origin=base.origin,file=path.join(app.getPath('userData'),'device-access.json');
+ const base=validateServer(serverURL),origin=base.origin;
+ const directory=app.getPath('userData');
+ const legacyFile=path.join(directory,'device-access.json');
+ const originKey=crypto.createHash('sha256').update(origin).digest('hex');
+ const serverFile=path.join(directory,'device-access-'+originKey+'.json');
  let needsRegistration=false,registering=false,socket=null,retryTimer=null,stopped=false,attempt=0,authenticated=false,last={state:'idle',text:'Connecting...'},busy=false;
  let pingTimer=null,pongDeadline=null,waitingForPong=false;
  function clearHeartbeat(){
@@ -53,8 +57,26 @@ function createAccess({app,ipcMain,safeStorage,fromUI,toUI,getProfile,serverURL,
  let heartbeatTimer=null;
  const usable=()=>!!safeStorage?.isEncryptionAvailable()&&!(process.platform==='linux'&&safeStorage.getSelectedStorageBackend?.()==='basic_text');
  function emit(state,text){last={state,text};toUI('server-event',{t:'state',...last});}
- function read(){if(!fs.existsSync(file))return null;if(!usable())throw Error('Operating-system credential encryption is unavailable.');const data=JSON.parse(fs.readFileSync(file,'utf8'));if(data.version!==1||data.origin!==origin||data.id!==getProfile().id)throw Error('Saved credential belongs to a different server or device.');needsRegistration=data.registered===false;const token=safeStorage.decryptString(Buffer.from(data.encrypted,'base64'));if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error('Saved device credential is invalid.');return token;}
- function write(token,registered=true){if(!usable())throw Error('Operating-system credential encryption is unavailable.');const temp=file+'.tmp';fs.writeFileSync(temp,JSON.stringify({version:1,origin,registered,id:getProfile().id,encrypted:safeStorage.encryptString(token).toString('base64')}),{mode:0o600});fs.renameSync(temp,file);}
+ function credentialFile(){
+  if(fs.existsSync(serverFile))return serverFile;
+  if(!fs.existsSync(legacyFile))return legacyFile;
+  const saved=JSON.parse(fs.readFileSync(legacyFile,'utf8'));
+  if(saved?.version===1&&saved.id===getProfile().id&&typeof saved.origin==='string'&&
+    saved.origin!==origin&&validateServer(saved.origin).origin===saved.origin)return serverFile;
+  return legacyFile;
+ }
+ function read(){
+  const file=credentialFile();
+  if(!fs.existsSync(file))return null;
+  if(!usable())throw Error('Operating-system credential encryption is unavailable.');
+  const data=JSON.parse(fs.readFileSync(file,'utf8'));
+  if(data.version!==1||data.origin!==origin||data.id!==getProfile().id)throw Error('Saved credential belongs to a different server or device.');
+  needsRegistration=data.registered===false;
+  const token=safeStorage.decryptString(Buffer.from(data.encrypted,'base64'));
+  if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error('Saved device credential is invalid.');
+  return token;
+ }
+ function write(token,registered=true){if(!usable())throw Error('Operating-system credential encryption is unavailable.');const file=credentialFile(),temp=file+'.tmp';fs.writeFileSync(temp,JSON.stringify({version:1,origin,registered,id:getProfile().id,encrypted:safeStorage.encryptString(token).toString('base64')}),{mode:0o600});fs.renameSync(temp,file);}
  function stop(){stopped=true;clearTimeout(retryTimer);retryTimer=null;clearHeartbeat();clearInterval(heartbeatTimer);heartbeatTimer=null;const old=socket;socket=null;authenticated=false;old?.terminate();}
  async function connect(){
   if(socket||retryTimer||registering)return;stopped=false;let token;
@@ -90,7 +112,12 @@ function createAccess({app,ipcMain,safeStorage,fromUI,toUI,getProfile,serverURL,
  }
  function schedule(){if(stopped||retryTimer)return;emit('offline','Offline - reconnecting securely...');retryTimer=setTimeout(()=>{retryTimer=null;connect();},Math.min(8000,1000*2**Math.min(attempt++,3))+Math.random()*500);retryTimer.unref();}
  const handle=(ch,fn)=>ipcMain.handle(ch,async(e,...args)=>fromUI(e)?fn(...args):null);
- handle('get-access',()=>({configured:fs.existsSync(file),encryptionAvailable:usable(),...last}));
+ handle('get-access',()=>{
+  let configured;
+  try{configured=fs.existsSync(credentialFile());}
+  catch{configured=fs.existsSync(legacyFile);}
+  return {configured,encryptionAvailable:usable(),...last};
+ });
  handle('connect-server',()=>{connect();return last;});
  handle('enroll-device',async invitation=>{
   if(busy)throw Error('An enrollment request is already in progress.');if(typeof invitation!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(invitation.trim()))throw Error('Enter the invitation supplied by your administrator.');if(!usable())throw Error('Secure credential storage is unavailable on this device.');

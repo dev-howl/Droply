@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{EventEmitter}=require('node:events');
 const {createAccess,validateServer}=require('../access');
-function fixture({secure=true,responseId,server='wss://example.test'}={}){
- const root=fs.mkdtempSync(path.join(os.tmpdir(),'droply-access-')),handles={},listeners={},events=[],calls=[],sockets=[];
+function fixture({secure=true,responseId,server='wss://example.test',root=fs.mkdtempSync(path.join(os.tmpdir(),'droply-access-'))}={}){
+ const handles={},listeners={},events=[],calls=[],sockets=[];
  const profile={id:'12345678-1234-1234-1234-123456789012',name:'Tester',avatar:''},token='T'.repeat(43);
  class Socket extends EventEmitter{constructor(url){super();this.url=url;this.readyState=1;this.bufferedAmount=0;this.sent=[];this.pings=0;this.autoPong=true;sockets.push(this);}send(m){this.sent.push(JSON.parse(m));}ping(){this.pings++;if(this.autoPong)this.emit('pong');}terminate(){this.emit('close',1006);}close(){this.emit('close',1000);}}
  const access=createAccess({app:{getPath:()=>root,on:()=>{}},ipcMain:{handle:(ch,f)=>handles[ch]=f,on:(ch,f)=>listeners[ch]=f},safeStorage:{isEncryptionAvailable:()=>secure,encryptString:s=>Buffer.from('protected:'+s.split('').reverse().join('')),decryptString:b=>b.toString().slice(10).split('').reverse().join('')},fromUI:e=>e===true,toUI:(ch,data)=>events.push(data),getProfile:()=>profile,serverURL:server,Socket,
@@ -11,6 +11,28 @@ function fixture({secure=true,responseId,server='wss://example.test'}={}){
 test('server URLs require TLS and never accept embedded credentials or query keys',()=>{
  for(const url of ['ws://example.test','wss://user:pass@example.test','wss://example.test/?key=secret'])assert.throws(()=>validateServer(url));
  assert.equal(validateServer('ws://127.0.0.1:9000').hostname,'127.0.0.1');
+});
+test('a server change registers the same device with a fresh credential and preserves both logins',async()=>{
+ const old=fixture();
+ await old.access.connect();
+ old.access.stop();
+ const file=path.join(old.root,'device-access.json');
+ const legacy=fs.readFileSync(file,'utf8');
+ const next=fixture({root:old.root,server:'wss://new.example.test'});
+ await next.access.connect();
+ const oldRegistration=JSON.parse(old.calls[0].options.body);
+ const newRegistration=JSON.parse(next.calls[0].options.body);
+ assert.equal(newRegistration.id,oldRegistration.id);
+ assert.notEqual(newRegistration.token,oldRegistration.token);
+ assert.equal(fs.readFileSync(file,'utf8'),legacy);
+ next.access.stop();
+ for(const server of ['wss://example.test','wss://new.example.test']){
+  const restart=fixture({root:old.root,server});
+  await restart.access.connect();
+  assert.equal(restart.calls.length,0);
+  assert.equal(restart.sockets.length,1);
+  restart.access.stop();
+ }
 });
 test('enrollment is bound to profile; token is encrypted and excluded from renderer API',async()=>{
  const f=fixture();await f.call('enroll-device','I'.repeat(43));f.access.stop();
