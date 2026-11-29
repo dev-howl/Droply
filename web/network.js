@@ -18,6 +18,7 @@
   let helloSent = false, helloRevision = 0, queuedWatch = null, lastWatch = null;
   const queuedLookups = new Set();
   let heartbeatTimer = null, heartbeatDeadline = null, waitingHeartbeat = 0, heartbeatId = 0;
+  const usesGateway = () => window.DroplyPrivatePreview === true || window.CONFIG?.GATEWAY_HEARTBEAT === true;
   function clearHeartbeat() {
     if (heartbeatTimer !== null) clearInterval(heartbeatTimer);
     if (heartbeatDeadline !== null) clearTimeout(heartbeatDeadline);
@@ -26,7 +27,7 @@
     waitingHeartbeat = 0;
   }
   function probeHeartbeat(ws) {
-    if (window.DroplyPrivatePreview !== true || socket !== ws || !active ||
+    if (!usesGateway() || socket !== ws || !active ||
       !authenticated || !helloSent || ws.readyState !== WebSocket.OPEN || waitingHeartbeat) return;
     const id = heartbeatId = (heartbeatId % 0x7ffffffe) + 1;
     waitingHeartbeat = id;
@@ -42,7 +43,7 @@
     }, 8000);
   }
   function startHeartbeat(ws) {
-    if (window.DroplyPrivatePreview !== true) return;
+    if (!usesGateway()) return;
     clearInterval(heartbeatTimer);
     heartbeatTimer = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState !== 'hidden')
@@ -142,7 +143,7 @@
             method: 'POST', mode: 'cors', credentials: 'same-origin', redirect: 'error',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: user.id, token: credential.token }),
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(90000)
           });
           if (response.status === 409) {
             state('locked', 'This browser identity is already registered. Open Settings → Device access to recover it.');
@@ -168,9 +169,17 @@
       socket = ws;
       authenticated = false;
       resetHandshake();
-      const deadline = setTimeout(() => { if (socket === ws && !authenticated) ws.close(); }, 15000);
+      // The hosting gateway can cold-start after inactivity. Keep the opening
+      // timeout separate from the authenticated handshake timeout.
+      let deadline = setTimeout(() => { if (socket === ws && !authenticated) ws.close(); }, usesGateway() ? 90000 : 15000);
       let denied = false;
-      ws.onopen = () => { if (socket === ws) ws.send(JSON.stringify({ t: 'auth', token: credential.token })); };
+      ws.onopen = () => {
+        if (socket !== ws) return;
+        clearTimeout(deadline);
+        deadline = setTimeout(() => { if (socket === ws && !authenticated) ws.close(); }, 30000);
+        try { ws.send(JSON.stringify({ t: 'auth', token: credential.token })); }
+        catch { ws.close(); }
+      };
       ws.onmessage = event => {
         if (socket !== ws || typeof event.data !== 'string' || event.data.length > (1 << 20)) return;
         let message;
@@ -272,6 +281,7 @@
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onReturnToTab);
     window.addEventListener('pageshow', onReturnToTab);
+    window.addEventListener('online', onReturnToTab);
   }
   async function enrollDevice(invitation) {
     if (!/^[A-Za-z0-9_-]{43}$/.test(String(invitation || '').trim())) throw Error('Enter a valid recovery invitation');

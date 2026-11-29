@@ -65,7 +65,7 @@ replaceOnce("connect-src 'self' ws: wss:", "connect-src 'self' " + url.origin + 
 await mkdir(output, { recursive: true });
 await writeFile(join(output, 'index.html'), html);
 const outputConfig = publicGateway
-  ? config + '\nwindow.CONFIG.SERVER_URL = ' + JSON.stringify(url.origin) + ';\n'
+  ? config + '\nwindow.CONFIG.SERVER_URL = ' + JSON.stringify(url.origin) + ';\nwindow.CONFIG.GATEWAY_HEARTBEAT = true;\n'
   : config;
 await writeFile(join(output, 'config.js'), outputConfig);
 for (const name of ['settings.js', 'settings.css'])
