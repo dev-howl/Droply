@@ -139,7 +139,9 @@ function renderSettings(section) {
   } else if (section === 'Device access') {
     intro('DROPLY normally connects this device automatically. Use recovery only if this device’s saved connection key is missing or no longer accepted.');
     const detail = h('p', '', accessState.text || 'Checking device connection…'); detail.id = 'accessDetail'; body.append(detail);
-    if (['locked', 'enrollment-required'].includes(accessState.state)) {
+    if (accessState.state === 'storage-unavailable') {
+      settingAction(actions(), 'Retry secure connection', () => api.connectServer(), true);
+    } else if (['locked', 'enrollment-required'].includes(accessState.state)) {
       const recovery = h('div', 'access-recovery');
       recovery.append(h('b', '', 'Recover this device'));
       recovery.append(h('p', 'intro', 'Enter the one-time replacement invitation created for this device. It restores access to your existing profile.'));

@@ -76,14 +76,32 @@ function createAccess({app,ipcMain,safeStorage,fromUI,toUI,getProfile,serverURL,
   if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error('Saved device credential is invalid.');
   return token;
  }
- function write(token,registered=true){if(!usable())throw Error('Operating-system credential encryption is unavailable.');const file=credentialFile(),temp=file+'.tmp';fs.writeFileSync(temp,JSON.stringify({version:1,origin,registered,id:getProfile().id,encrypted:safeStorage.encryptString(token).toString('base64')}),{mode:0o600});fs.renameSync(temp,file);}
+ function write(token,registered=true){
+  let encrypted;
+  try{
+   if(!usable())throw Error('Encryption unavailable');
+   encrypted=safeStorage.encryptString(token).toString('base64');
+  }catch{
+   throw Error(process.platform==='darwin'
+    ? 'Droply could not use the macOS login keychain. Unlock it in Keychain Access, then retry.'
+    : 'Droply could not encrypt your device credential. Check operating-system credential storage, then retry.');
+  }
+  const file=credentialFile(),temp=file+'.'+crypto.randomUUID()+'.tmp';
+  try{
+   fs.writeFileSync(temp,JSON.stringify({version:1,origin,registered,id:getProfile().id,encrypted}),{flag:'wx',mode:0o600});
+   fs.renameSync(temp,file);
+  }catch{
+   try{fs.unlinkSync(temp);}catch{}
+   throw Error('Droply could not save your encrypted device credential. Check that your app data folder is writable, then retry.');
+  }
+ }
  function stop(){stopped=true;clearTimeout(retryTimer);retryTimer=null;clearHeartbeat();clearInterval(heartbeatTimer);heartbeatTimer=null;const old=socket;socket=null;authenticated=false;old?.terminate();}
  async function connect(){
   if(socket||retryTimer||registering)return;stopped=false;let token;
   try{token=read();}catch(e){emit('locked',e.message+' Your profile and friends have been preserved.');return;}
   if(!token){
    try{token=require('crypto').randomBytes(32).toString('base64url');write(token,false);needsRegistration=true;}
-   catch{emit('locked','Secure device storage is unavailable. Your profile has been preserved.');return;}
+   catch(e){emit('storage-unavailable',e.message+' Your profile and friends have been preserved.');return;}
   }
   if(needsRegistration){
    registering=true;emit('connecting','Connecting...');
