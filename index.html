@@ -403,8 +403,23 @@ let me, ws, peers = [], sel = null, pendAv = null, known = null;   // peers = fr
 let friends = [], pendIn = [], pendOut = [], gone = [], raw = [];  // raw = accepted friends who are online
 const MAX_FRIENDS = 200, MAX_REQ = 50;
 const sess = Object.create(null), asks = [];
+let recentTransferStatus = '', transferStatusTimer;
+function updateTransferDot(active = Object.values(sess).some(s => !s.fin)) {
+  const status = recentTransferStatus === 'error' ? 'error' : active || recentTransferStatus ? 'active' : 'idle';
+  $('.wordmark > span')?.setAttribute('data-transfer-status', status);
+}
+function holdTransferStatus(status) {
+  recentTransferStatus = status;
+  clearTimeout(transferStatusTimer);
+  transferStatusTimer = setTimeout(() => {
+    recentTransferStatus = '';
+    updateTransferDot();
+  }, 10000);
+  updateTransferDot();
+}
 function syncTransferFlow() {
   const active = Object.values(sess).filter(s => !s.fin);
+  updateTransferDot(active.length > 0);
   api.updateMenuBarTransfers?.(active.length + asks.length);
   $('#pair')?.classList.toggle('flow-out', active.some(s => s.dir === 'out'));
   $('#pair')?.classList.toggle('flow-in', active.some(s => s.dir === 'in'));
@@ -1101,7 +1116,10 @@ function showAsk() {
 function answer(ok) {
   const { from, d } = asks.shift();
   showAsk();
-  if (!ok) return sig(from, { t: 'rej', tid: d.tid });
+  if (!ok) {
+    holdTransferStatus('error');
+    return sig(from, { t: 'rej', tid: d.tid });
+  }
   accept(from, d);
 }
 async function accept(from, d) {
@@ -1178,7 +1196,12 @@ function onSig(from, d) {
     const s = sess[d.tid];
     if (s && s.peerId === from) return fail(s, d.reason ? String(d.reason).slice(0, 80) : `Cancelled by ${s.peerName}`, 'cancelled');
     const i = asks.findIndex(a => a.from === from && a.d.tid === d.tid);   // request that was never answered
-    if (i >= 0) { const [a] = asks.splice(i, 1); if (i === 0) showAsk(); else syncTransferFlow(); toast(`${a.d.from} cancelled the request`, 'cancelled'); }
+    if (i >= 0) {
+      const [request] = asks.splice(i, 1);
+      if (i === 0) showAsk(); else syncTransferFlow();
+      holdTransferStatus('error');
+      toast(`${request.d.from} cancelled the request`, 'cancelled');
+    }
     return;
   }
   const s = sess[d.tid]; if (!s || s.peerId !== from) return;
@@ -1211,6 +1234,7 @@ function maybeStartTransfer(s) {
   s.pumping = true; watch(s); pump(s, s.ch);
 }
 function cleanup(s) {
+  if (recentTransferStatus !== 'error') holdTransferStatus('active');
   eventNotification('completed', s.dir === 'out' ? `Files sent to ${s.peerName}` : `Files received from ${s.peerName}`);
   recordSession(s, 'done');
   api.finishReceive?.(s.tid);
@@ -1219,6 +1243,7 @@ function cleanup(s) {
 // state: 'error' | 'cancelled'. tell: null = don't notify the other side, true = "cancelled by me", string = custom reason
 function fail(s, msg, state = 'error', tell = null) {
   if (s.fin) return; s.fin = true;
+  holdTransferStatus('error');
   clearTimeout(s.timer); clearInterval(s.wd); clearTimeout(s.ackT); s.wake && s.wake();
   s.pend = [];
   row(s.tid, { msg, state, spd: '' });

@@ -73,6 +73,11 @@ html:not([data-theme=light]){color-scheme:dark}
 .head h1.wordmark{font-family:DroplyPoppins,Poppins,sans-serif;font-weight:400;letter-spacing:-.035em;color:#fff}
 html[data-theme=light] .head h1.wordmark{color:#255ec6}
 .wordmark>span{display:inline-block;color:#fde46e;animation:droply-cursor 1.1s steps(1,end) infinite}
+.wordmark>span[data-transfer-status=active]{color:#34d399}
+.wordmark>span[data-transfer-status=error]{color:#fb7185}
+html[data-theme=light] .wordmark>span{color:#9e6900}
+html[data-theme=light] .wordmark>span[data-transfer-status=active]{color:#12774d}
+html[data-theme=light] .wordmark>span[data-transfer-status=error]{color:#b62543}
 @keyframes droply-cursor{0%,49%{opacity:1}50%,100%{opacity:0}}
 html:not([data-theme=light]) .rail>.rbtn.active{background:url('assets/droply-icon.png') center/cover no-repeat;box-shadow:0 6px 18px rgba(60,127,232,.22)}
 html:not([data-theme=light]) .rail>.rbtn.active>svg{visibility:hidden}

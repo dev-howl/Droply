@@ -244,7 +244,6 @@ html.droply-web .web-profile-hero .profile-edit-actions button{
    upload target and a four-control bottom navigation. Landscape retains the
    existing left rail and desktop-size workspace. */
 html.droply-web h1.wordmark { text-transform: capitalize; }
-html.droply-web h1.wordmark span { display: none; }
 html.droply-web #webFriendsStrip { display: none; }
 html.droply-web .web-note { display: block; padding: 9px 12px; }
 html.droply-web .web-note summary { cursor: pointer; }
