@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const js = await readFile(root + 'docs/mac-downloads.js', 'utf8');
 const html = await readFile(root + 'docs/index.html', 'utf8');
-const stable = 'https://github.com/dev-howl/Droply/releases/download/v1.0.1/Droply-1.0.1-universal.dmg';
+const stable = 'https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-1.0.0-universal.dmg';
 
 function element(href = '') {
   const attrs = {};
@@ -44,8 +44,8 @@ async function simulate(response, navigator = { platform: 'MacIntel' }) {
 }
 
 test('the macOS hero and card both offer the exact same native Universal DMG', async () => {
-  assert.match(html, /id="hero-mac"[^>]*Droply-1\.0\.1-universal\.dmg/);
-  assert.match(html, /id="download-mac"[^>]*Droply-1\.0\.1-universal\.dmg/);
+  assert.match(html, /id="hero-mac"[^>]*Droply-1\.0\.0-universal\.dmg/);
+  assert.match(html, /id="download-mac"[^>]*Droply-1\.0\.0-universal\.dmg/);
   assert.doesNotMatch(html, /id="download-mac-intel"/);
   const { elements: e } = await simulate({ ok: false });
   assert.equal(e['hero-mac'].href, stable);
@@ -93,7 +93,7 @@ test('new releases without Universal installers retain the last known working st
   });
   assert.equal(e['hero-mac'].href, stable);
   assert.equal(e['download-mac'].href, stable);
-  assert.equal(e['mac-release-version'].textContent, 'v1.0.1');
+  assert.equal(e['mac-release-version'].textContent, 'v1.0.0');
 });
 
 test('forged release asset URL is never used', async () => {
@@ -131,13 +131,13 @@ test('stale release API response cannot downgrade published downloads', async ()
     tag_name: 'v0.9.9', assets: [{ name, browser_download_url: 'https://github.com/dev-howl/Droply/releases/download/v0.9.9/' + name }]
   }) });
   assert.equal(e['hero-mac'].href, stable);
-  assert.equal(e['mac-release-version'].textContent, 'v1.0.1');
+  assert.equal(e['mac-release-version'].textContent, 'v1.0.0');
 });
-test('all six static native links point to the published 1.0.1 installers', () => {
-  for (const [platform, name] of [['mac','Droply-1.0.1-universal.dmg'], ['win','Droply-Setup-1.0.1.exe'], ['android','Droply-Android-1.0.1.apk']]) {
+test('all six static native links point to the published 1.0.0 installers', () => {
+  for (const [platform, name] of [['mac','Droply-1.0.0-universal.dmg'], ['win','Droply-Setup-1.0.0.exe'], ['android','Droply-Android-1.0.0.apk']]) {
     for (const prefix of ['hero-', 'download-']) {
       const tag = html.match(new RegExp('<a[^>]*id="' + prefix + platform + '"[^>]*>'))[0];
-      assert.ok(tag.includes('/releases/download/v1.0.1/' + name));
+      assert.ok(tag.includes('/releases/download/v1.0.0/' + name));
     }
   }
 });

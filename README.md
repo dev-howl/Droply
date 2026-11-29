@@ -5,9 +5,9 @@
   <p><strong>Send files and folders directly to friends.</strong></p>
   <p>Pair with a device code or QR code and share over an encrypted connection.</p>
 
-  <a href="https://github.com/dev-howl/Droply/releases/download/v1.0.1/Droply-1.0.1-universal.dmg"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS-334155?style=for-the-badge&amp;logo=apple"></a>
-  <a href="https://github.com/dev-howl/Droply/releases/download/v1.0.1/Droply-Setup-1.0.1.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-2563eb?style=for-the-badge"></a>
-  <a href="https://github.com/dev-howl/Droply/releases/download/v1.0.1/Droply-Android-1.0.1.apk"><img alt="Download the Android APK" src="https://img.shields.io/badge/Download-Android%20APK-15803d?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
+  <a href="https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-1.0.0-universal.dmg"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS-334155?style=for-the-badge&amp;logo=apple"></a>
+  <a href="https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-Setup-1.0.0.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-2563eb?style=for-the-badge"></a>
+  <a href="https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-Android-1.0.0.apk"><img alt="Download the Android APK" src="https://img.shields.io/badge/Download-Android%20APK-15803d?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
   <a href="https://dev-howl.github.io/Droply/app/"><img alt="Open Droply Web" src="https://img.shields.io/badge/Open-Droply%20Web-6d28d9?style=for-the-badge"></a>
 
   <p><a href="https://github.com/dev-howl/Droply/releases/latest">Latest release</a> · <a href="#features">Features</a> · <a href="#build-from-source">Build from source</a></p>
@@ -36,9 +36,9 @@
 
 | Platform | Installer | Requirements |
 | --- | --- | --- |
-| macOS | [Universal DMG](https://github.com/dev-howl/Droply/releases/download/v1.0.1/Droply-1.0.1-universal.dmg) | macOS 12+, Apple silicon or Intel |
-| Windows | [Windows installer](https://github.com/dev-howl/Droply/releases/download/v1.0.1/Droply-Setup-1.0.1.exe) | Windows 10+, 64-bit |
-| Android | [Signed APK](https://github.com/dev-howl/Droply/releases/download/v1.0.1/Droply-Android-1.0.1.apk) | Android 10+ |
+| macOS | [Universal DMG](https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-1.0.0-universal.dmg) | macOS 12+, Apple silicon or Intel |
+| Windows | [Windows installer](https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-Setup-1.0.0.exe) | Windows 10+, 64-bit |
+| Android | [Signed APK](https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-Android-1.0.0.apk) | Android 10+ |
 | Web | [Open Droply Web](https://dev-howl.github.io/Droply/app/) | Browser preview |
 
 The macOS installer may require manual Gatekeeper approval. On Android, the APK appears as **Droply (New)** and uses a separate device identity from the legacy app.
@@ -139,11 +139,11 @@ Enter the affected device code and the private server `ADMIN_TOKEN` in the local
 
 Installed builds check for stable updates after launch and every four hours. You can also check from **Settings → Updates & About**. Droply asks before downloading and restarting; an active or pending transfer postpones a restart.
 
-The new release series starts at **1.0.1**. Each release contains one Universal macOS DMG, one Windows NSIS EXE, and one signed Android APK. The workflow attaches Windows update metadata and checksums alongside the installers. The macOS updater uses the Universal DMG.
+The new release series starts at **1.0.0**. Each release contains one Universal macOS DMG, one Windows NSIS EXE, and one signed Android APK. The workflow attaches Windows update metadata and checksums alongside the installers. The macOS updater uses the Universal DMG.
 
-Desktop copies on 2.x treat 1.0.1 as an older version. To move to the new series, download and install 1.0.1 from the release page. Android keeps a higher internal version code so existing copies signed with the same key can upgrade in place.
+Desktop copies on 2.x treat 1.0.0 as an older version. To move to the new series, download and install 1.0.0 from the release page. Android keeps a higher internal version code so existing copies signed with the same key can upgrade in place.
 
-To prepare a release, keep `package.json` and `package-lock.json` in sync, then push the matching tag (for example, `v1.0.1`). The [build workflow](.github/workflows/build.yml) runs the Windows, macOS, and Android jobs in the same run, verifies the packages, and stages a single draft release. Review the draft before publishing it and marking it as the latest release.
+To prepare a release, keep `package.json` and `package-lock.json` in sync, then push the matching tag (for example, `v1.0.0`). The [build workflow](.github/workflows/build.yml) runs the Windows, macOS, and Android jobs in the same run, verifies the packages, and stages a single draft release. Review the draft before publishing it and marking it as the latest release.
 
 See the [release notes](RELEASE_NOTES.md).
 

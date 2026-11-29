@@ -14,7 +14,7 @@ val droplyVersion = project.findProperty("droplyVersion")?.toString() ?: package
 val versionParts = droplyVersion.substringBefore('-').split('.').map(String::toInt)
 require(versionParts.size == 3 && versionParts.all { it in 0..999 }) { "DROPLY version must use major.minor.patch" }
 // Keep upgrades available to installed 2.8.x APKs after resetting versionName.
-val droplyVersionCode = 2_000_000 + versionParts[0] * 1_000_000 + versionParts[1] * 1_000 + versionParts[2]
+val droplyVersionCode = 2_000_002 + versionParts[0] * 1_000_000 + versionParts[1] * 1_000 + versionParts[2]
 val releaseKeystorePath = System.getenv("DROPLY_ANDROID_KEYSTORE")
 
 android {
