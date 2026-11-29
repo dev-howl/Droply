@@ -11,14 +11,13 @@
       try { fn(value); } catch (error) { console.error('Droply event listener failed', error); }
     }
   };
-  let last = { state: 'idle', text: 'Ready to connect' }, stage = 'idle', failure = 'none';
+  let last = { state: 'idle', text: 'Ready to connect' };
   let socket = null, retryTimer = null, pending = null, attempt = 0, active = false, authenticated = false;
   // The signaling server ignores watches/lookups until it processes "hello".
   // Queue the latest friend subscription until the hello frame is on the wire.
   let helloSent = false, helloRevision = 0, queuedWatch = null, lastWatch = null;
   const queuedLookups = new Set();
   let heartbeatTimer = null, heartbeatDeadline = null, waitingHeartbeat = 0, heartbeatId = 0;
-  const usesGateway = () => window.DroplyPrivatePreview === true || window.CONFIG?.GATEWAY_HEARTBEAT === true;
   function clearHeartbeat() {
     if (heartbeatTimer !== null) clearInterval(heartbeatTimer);
     if (heartbeatDeadline !== null) clearTimeout(heartbeatDeadline);
@@ -27,7 +26,7 @@
     waitingHeartbeat = 0;
   }
   function probeHeartbeat(ws) {
-    if (!usesGateway() || socket !== ws || !active ||
+    if (window.DroplyPrivatePreview !== true || socket !== ws || !active ||
       !authenticated || !helloSent || ws.readyState !== WebSocket.OPEN || waitingHeartbeat) return;
     const id = heartbeatId = (heartbeatId % 0x7ffffffe) + 1;
     waitingHeartbeat = id;
@@ -43,7 +42,7 @@
     }, 8000);
   }
   function startHeartbeat(ws) {
-    if (!usesGateway()) return;
+    if (window.DroplyPrivatePreview !== true) return;
     clearInterval(heartbeatTimer);
     heartbeatTimer = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState !== 'hidden')
@@ -117,9 +116,8 @@
     resetHandshake();
     if (socket) { socket.onclose = null; socket.close(); socket = null; }
   }
-  function schedule(reason = 'connection-interrupted') {
+  function schedule() {
     if (!active || retryTimer) return;
-    failure = reason;
     state('offline', 'Offline — reconnecting securely…');
     retryTimer = setTimeout(() => { retryTimer = null; connect(); },
       Math.min(30000, 1000 * 2 ** Math.min(attempt++, 5)) + Math.random() * 500);
@@ -129,66 +127,50 @@
     pending = (async () => {
       let base, user, credential;
       try {
-        stage = 'configuration';
         base = address();
-        stage = 'browser-profile';
         user = await store.profile();
-        stage = 'saved-credential';
         credential = await store.credential(base.origin, user.id);
       } catch (error) {
-        failure = stage + '-unavailable';
         state('locked', error.message || 'Browser identity is unavailable. Site data has not been reset.');
         active = false;
         return;
       }
       if (!credential.registered) {
-        stage = 'registration';
         state('connecting', 'Registering this browser…');
         try {
           const response = await fetch(endpoint(base, '/auth/register'), {
             method: 'POST', mode: 'cors', credentials: 'same-origin', redirect: 'error',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: user.id, token: credential.token }),
-            signal: AbortSignal.timeout(90000)
+            signal: AbortSignal.timeout(30000)
           });
           if (response.status === 409) {
-            failure = 'registration-conflict';
             state('locked', 'This browser identity is already registered. Open Settings → Device access to recover it.');
             active = false;
             return;
           }
-          if (!response.ok) { schedule('registration-http-' + response.status); return; }
+          if (!response.ok) throw Error('Registration unavailable');
           const result = await response.json();
           if (result.id !== user.id) throw Error('Registration identity mismatch');
           await store.writeCredential(credential.token, base.origin, user.id, true);
         } catch (error) {
           if (error.message === 'Registration identity mismatch') {
             state('locked', error.message); active = false;
-          } else schedule(error.name === 'TimeoutError' ? 'registration-timeout' : 'registration-network-or-cors');
+          } else schedule();
           return;
         }
       }
       if (!active) return;
-      stage = 'websocket-opening';
       state('connecting', 'Connecting securely…');
       let ws;
       try { ws = new WebSocket(new URL('/device', base)); }
-      catch { schedule('websocket-constructor'); return; }
+      catch { schedule(); return; }
       socket = ws;
       authenticated = false;
       resetHandshake();
-      // The hosting gateway can cold-start after inactivity. Keep the opening
-      // timeout separate from the authenticated handshake timeout.
-      let deadline = setTimeout(() => { if (socket === ws && !authenticated) ws.close(); }, usesGateway() ? 90000 : 15000);
+      const deadline = setTimeout(() => { if (socket === ws && !authenticated) ws.close(); }, 15000);
       let denied = false;
-      ws.onopen = () => {
-        if (socket !== ws) return;
-        stage = 'websocket-authentication';
-        clearTimeout(deadline);
-        deadline = setTimeout(() => { if (socket === ws && !authenticated) ws.close(); }, 30000);
-        try { ws.send(JSON.stringify({ t: 'auth', token: credential.token })); }
-        catch { ws.close(); }
-      };
+      ws.onopen = () => { if (socket === ws) ws.send(JSON.stringify({ t: 'auth', token: credential.token })); };
       ws.onmessage = event => {
         if (socket !== ws || typeof event.data !== 'string' || event.data.length > (1 << 20)) return;
         let message;
@@ -203,7 +185,6 @@
         }
         if (message.t === 'access-denied') {
           denied = true;
-          failure = 'credential-rejected';
           state('enrollment-required', 'Device access rejected. Your profile is preserved; check Device access.');
           ws.close();
           return;
@@ -216,8 +197,6 @@
             return;
           }
           authenticated = true;
-          stage = 'authenticated';
-          failure = 'none';
           attempt = 0;
           clearTimeout(deadline);
           // Announce the latest profile before publishing the connected state.
@@ -238,7 +217,7 @@
           state('enrollment-required', 'Device credential rejected. Use Device access recovery.');
         }
         if (denied) active = false;
-        else schedule(stage + '-close-' + (Number.isInteger(event.code) ? event.code : 0));
+        else schedule();
       };
     })().finally(() => { pending = null; });
     await pending;
@@ -293,7 +272,6 @@
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onReturnToTab);
     window.addEventListener('pageshow', onReturnToTab);
-    window.addEventListener('online', onReturnToTab);
   }
   async function enrollDevice(invitation) {
     if (!/^[A-Za-z0-9_-]{43}$/.test(String(invitation || '').trim())) throw Error('Enter a valid recovery invitation');
@@ -317,7 +295,7 @@
   function start() { active = true; connect(); return Promise.resolve(last); }
   async function access() {
     return { configured: !!(await store.get('credential')), encryptionAvailable: !!crypto.subtle,
-      ...last, stage, failure, text: last.text + ' Browser credentials are not protected by Electron safeStorage; use a trusted device.' };
+      ...last, text: last.text + ' Browser credentials are not protected by Electron safeStorage; use a trusted device.' };
   }
   window.DroplyWebNetwork = { on, emit, start, close, access, sendSignal, enrollDevice };
 })();

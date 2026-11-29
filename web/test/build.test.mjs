@@ -26,7 +26,7 @@ test('bundle includes only the public signaling configuration', async () => {
   const original = await readFile(root + '/config.js', 'utf8');
   const gateway = process.env.DROPLY_PUBLIC_GATEWAY_URL || '';
   if (gateway) {
-    assert.equal(config, original + '\nwindow.CONFIG.SERVER_URL = ' + JSON.stringify(new URL(gateway).origin) + ';\nwindow.CONFIG.GATEWAY_HEARTBEAT = true;\n');
+    assert.equal(config, original + '\nwindow.CONFIG.SERVER_URL = ' + JSON.stringify(new URL(gateway).origin) + ';\n');
     const built = await readFile(root + '/docs/app/index.html', 'utf8');
     assert.ok(built.includes('connect-src \'self\' ' + new URL(gateway).origin));
     assert.doesNotMatch(config, /DroplyPrivatePreview|WEB_PREVIEW_PASSWORD/);
