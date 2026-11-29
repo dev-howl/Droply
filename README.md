@@ -1,59 +1,51 @@
-# DROPLY
+<div align="center">
+  <img src="assets/droply-icon.png" width="96" height="96" alt="Droply app icon">
 
-**Peer-to-peer file and folder sharing for macOS, Windows, and Android, with a browser preview.** Share a device code, accept the friend request, approve the transfer, and Droply sends files over a peer-to-peer connection.
+  <h1>Droply</h1>
+  <p><strong>Send files and folders directly to friends.</strong></p>
+  <p>Pair with a device code or QR code and share over an encrypted connection.</p>
 
-[![Latest release](https://img.shields.io/github/v/release/waterme1on7r-byte/Droply?display_name=tag&label=release)](https://github.com/waterme1on7r-byte/Droply/releases/latest)
-[![Server tests](https://github.com/waterme1on7r-byte/Droply/actions/workflows/server-test.yml/badge.svg)](https://github.com/waterme1on7r-byte/Droply/actions/workflows/server-test.yml)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+  <a href="https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-1.0.0-universal.dmg"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS-334155?style=for-the-badge&amp;logo=apple"></a>
+  <a href="https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-Setup-1.0.0.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-2563eb?style=for-the-badge"></a>
+  <a href="https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-Android-1.0.0.apk"><img alt="Download the Android APK" src="https://img.shields.io/badge/Download-Android%20APK-15803d?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
+  <a href="https://waterme1on7r-byte.github.io/Droply/app/"><img alt="Open Droply Web" src="https://img.shields.io/badge/Open-Droply%20Web-6d28d9?style=for-the-badge"></a>
 
-**Download:** [Windows](https://github.com/waterme1on7r-byte/Droply/releases/latest) · [macOS](https://github.com/waterme1on7r-byte/Droply/releases/latest)
+  <p><a href="https://github.com/waterme1on7r-byte/Droply/releases/latest">Latest release</a> · <a href="#features">Features</a> · <a href="#build-from-source">Build from source</a></p>
+</div>
 
-> The latest public release is available on the [Releases page](https://github.com/waterme1on7r-byte/Droply/releases). macOS downloads are currently unsigned and may require manual approval in macOS. See [Updates and release notes](#updates-and-releases).
-
-## Browser edition (preview)
-
-The web app reuses Droply's desktop interface, friend requests, and peer-to-peer WebRTC transfers. It is publicly accessible at [Use Droply Web](https://waterme1on7r-byte.github.io/Droply/app/), hosted as static files alongside the marketing website.
-
-- Public app: `https://waterme1on7r-byte.github.io/Droply/app/`, built automatically by the GitHub Pages Actions workflow.
-- Private test path: `/internal/preview/` on a **separate Render gateway**, still protected by a server-side password. The production signaling service remains unchanged.
-- Local preview: `npm run web:dev`, then open `http://localhost:4173/app/`.
-- Build and test: `npm run web:build` and `npm run web:test`.
-
-The public web app connects to the existing private Render gateway using a strictly allowlisted GitHub Pages origin, with device-token authentication. GitHub Pages is static hosting; the free-tier gateway and production signaling service can still cause cold-start delays.
-
-Browser identities use IndexedDB/Web Crypto rather than Electron's OS-protected credential storage. Chrome/Edge can stream incoming files into a folder explicitly selected on acceptance; other browsers use a 64 MiB per-transfer download fallback. See [the web app guide](web/README.md) for setup, security differences, browser compatibility, and required end-to-end testing.
-
-## How it works
-
-1. Install Droply and choose a name and optional photo.
-2. Share your device code with a friend, or enter theirs in **Add friend**.
-3. Alternatively, open **Add friend → Show my QR code** and let a friend scan it with **Scan a QR code** (camera where supported, or a saved image). Scanning fills the code field; the friend must still press **Add**, and the recipient must accept the request. Use **Copy QR** to copy the image for pasting, or **Save QR** to save a PNG file.
-4. Accept the friend request on the receiving device.
-5. Choose a friend, select files or a folder, and send. The receiver approves the transfer and chooses where files are saved.
-
-Droply does not require a user account, email address, phone number, or administrator approval for normal setup. Device codes identify devices in Droply; they are not passwords.
+---
 
 ## Features
 
-- Direct device-to-device file transfers using WebRTC.
-- Share individual files or folders while preserving folder structure. Empty folders are not included.
-- Review and approve every incoming transfer.
-- Choose a default download folder or choose a destination for each transfer.
-- See transfer progress, speed, connection status, and transfer history. Retry a failed send while the app is open.
-- Friend requests, online status, desktop notifications, and optional notification sounds.
-- Profile photo and device code controls, dark and light themes, and optional system tray behavior.
-- Automatic update checks with user-controlled download and restart.
-- Settings for diagnostics, updates, profile, downloads, notifications, and app behavior.
+| | |
+| --- | --- |
+| **Direct, encrypted transfers** | Send files or whole folders over WebRTC. Droply preserves the folder structure for files you send. |
+| **Device codes and QR pairing** | Add friends using a device code or QR code. Setup requires no account, email address, or phone number. |
+| **Receive on your terms** | Approve incoming transfers and pick a save location or set a default folder. |
+| **Live transfer details** | See progress, speed, connection status, and history. Retry a failed send while the app is open. |
+| **Online friends at a glance** | Hover over the counter on your profile picture to see how many friends are online. |
+| **Desktop controls** | Choose light or dark mode, configure notifications and sounds, and control when app updates install. |
 
-## Downloads and platforms
+## Get started
 
-Get the current installers from [GitHub Releases](https://github.com/waterme1on7r-byte/Droply/releases/latest).
+1. Open Droply and choose a display name. You can add a profile photo.
+2. In **Add friend**, enter a device code or scan a QR code. Your friend accepts the request on their device.
+3. Select your friend and drop in a file or folder. Your friend approves the transfer and chooses where to save it.
 
-- **Android:** a signed APK with QR sharing is included in the combined release. It appears as **Droply (New)** and installs alongside the current app with a new device code. Keep the existing app installed until you have added your friends to the new one. Android 10+.
-- **Windows:** installer (`.exe`). Uninstalling preserves the app profile, settings, friends, and encrypted device credential so a reinstall can continue with the same identity.
-- **macOS:** one Universal `.dmg` for Apple silicon and Intel; macOS 12 Monterey or later is required. Builds are unsigned until Developer ID signing is configured, so macOS automatic installation is not available for unsigned builds.
+## Downloads
 
-Each versioned GitHub release contains Windows, macOS, and Android downloads. The Windows and macOS builds use the desktop update feed; Android updates are installed from the APK in the release. Linux packaging is not part of the published release workflow.
+| Platform | Installer | Requirements |
+| --- | --- | --- |
+| macOS | [Universal DMG](https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-1.0.0-universal.dmg) | macOS 12+, Apple silicon or Intel |
+| Windows | [Windows installer](https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-Setup-1.0.0.exe) | Windows 10+, 64-bit |
+| Android | [Signed APK](https://github.com/waterme1on7r-byte/Droply/releases/download/v1.0.0/Droply-Android-1.0.0.apk) | Android 10+ |
+| Web | [Open Droply Web](https://waterme1on7r-byte.github.io/Droply/app/) | Browser preview |
+
+The macOS installer may require manual Gatekeeper approval. On Android, the APK appears as **Droply (New)** and uses a separate device identity from the legacy app.
+
+## Droply Web
+
+Use device codes, friend requests, and peer-to-peer transfers directly in your browser. Chrome and Edge can stream incoming files to a folder you choose. Browsers that use the in-memory download fallback have a 64 MiB limit per transfer. [Open Droply Web](https://waterme1on7r-byte.github.io/Droply/app/) · [Browser compatibility and local development](web/README.md)
 
 ## Privacy and security
 
