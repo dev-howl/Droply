@@ -16,6 +16,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.pm.ActivityInfo
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.webkit.ValueCallback
@@ -35,11 +36,14 @@ class MainActivity : Activity() {
     private val pickerQueue = ArrayDeque<PickerJob>()
     private var activePicker: PickerJob? = null
     private var notificationPermissionRequested = false
+    internal val isTelevision: Boolean
+        get() = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     @Volatile var droplyForeground: Boolean = false
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isTelevision) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.statusBarColor = android.graphics.Color.rgb(14, 21, 35)
         window.navigationBarColor = android.graphics.Color.rgb(13, 21, 36)
         webView = WebView(this)

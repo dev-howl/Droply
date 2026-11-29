@@ -82,7 +82,7 @@ class DroplyBackend(val activity: MainActivity, private val webView: WebView) {
 
     val deviceMode: String by lazy {
         when {
-            activity.packageManager.hasSystemFeature("android.software.leanback") -> "tv"
+            activity.isTelevision -> "tv"
             activity.resources.configuration.smallestScreenWidthDp >= 600 -> "tablet"
             else -> "phone"
         }
