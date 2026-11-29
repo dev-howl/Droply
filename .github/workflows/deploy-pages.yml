@@ -38,7 +38,7 @@ jobs:
           node-version: '22'
       - name: Build and test Droply Web (public gateway only)
         env:
-          DROPLY_PUBLIC_GATEWAY_URL: wss://droply-internal-preview.onrender.com
+          DROPLY_PUBLIC_GATEWAY_URL: wss://droply-web-gateway.onrender.com
         run: |
           npm run web:build
           node --test web/test/*.test.mjs
