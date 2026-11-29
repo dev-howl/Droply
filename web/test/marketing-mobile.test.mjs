@@ -65,7 +65,7 @@ test('four equally sized hero choices remain in one row on desktop and phones', 
   assert.doesNotMatch(html, /class="btn btn-primary nav-cta"/);
   assert.match(html, /<a href="#download">Download<\/a>/);
   // One native universal DMG is a direct click from the hero and the Mac card.
-  assert.match(html, /id="hero-mac"[^>]*v1\.0\.0\/Droply-1\.0\.0-universal\.dmg/);
+  assert.match(html, /id="hero-mac"[^>]*v1\.0\.1\/Droply-1\.0\.1-universal\.dmg/);
   assert.doesNotMatch(html, /id="download-mac-auto"/);
   assert.doesNotMatch(html, /<details class="mac-download-alternatives">/);
   const macCard = html.slice(html.indexOf('<div class="download-card"><div class="download-card-title">'), html.indexOf('<div class="download-card"><div class="download-card-title">', html.indexOf('<div class="download-card"><div class="download-card-title">') + 1));
@@ -76,9 +76,9 @@ test('four equally sized hero choices remain in one row on desktop and phones', 
   assert.match(html, /<script defer src="mac-downloads\.js"><\/script>/);
   assert.match(html, /<link rel="stylesheet" href="mac-downloads\.css">/);
   assert.match(html, /connect-src [^";]*https:\/\/api\.github\.com/);
-  assert.match(html, /id="hero-win"[^>]*v1\.0\.0\/Droply-Setup-1\.0\.0\.exe/);
-  assert.match(html, /id="hero-android"[^>]*v1\.0\.0\/Droply-Android-1\.0\.0\.apk/);
-  assert.match(html, /id="download-mac"[^>]*v1\.0\.0\/Droply-1\.0\.0-universal\.dmg/);
+  assert.match(html, /id="hero-win"[^>]*v1\.0\.1\/Droply-Setup-1\.0\.1\.exe/);
+  assert.match(html, /id="hero-android"[^>]*v1\.0\.1\/Droply-Android-1\.0\.1\.apk/);
+  assert.match(html, /id="download-mac"[^>]*v1\.0\.1\/Droply-1\.0\.1-universal\.dmg/);
   assert.doesNotMatch(html, /id="download-mac-intel"/);
   assert.match(html, /id="mac-download-status"[^>]*aria-live="polite"/);
 });
