@@ -102,7 +102,7 @@ function createServer(options={}){
     const target=[...users.values()].find(u=>codeFor(u.id)===m.code);if(target)send(ws,{t:'resolved',id:target.id,code:m.code});
    }else if(m.t==='sig'&&me&&typeof m.to==='string'&&m.data&&typeof m.data==='object'){
     const to=users.get(m.to);if(!to)return;
-    const friendSignal=['fr','fa','fd','fx'].includes(m.data.t);
+    const friendSignal=['fr','fa','fd','fx','fx-ack'].includes(m.data.t);
     if(!friendSignal&&!(me.friends.has(to.id)&&to.friends.has(me.id)))return;
     send(to.ws,{t:'sig',from:me.id,data:m.data});
    }

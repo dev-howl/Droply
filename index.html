@@ -691,7 +691,7 @@ function connect() {
 /* ---------- Friends ---------- */
 // Device code: derived from this installation's random id (created on first launch, saved with the app data,
 // so it belongs to the device and never changes when the profile is edited). Only a hash is shared, never the id.
-const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', codes = new Map(), FSIG = new Set(['fr', 'fa', 'fd', 'fx']);
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', codes = new Map(), FSIG = new Set(['fr', 'fa', 'fd', 'fx', 'fx-ack']);
 const sentFr = new Map(); // peer ID -> last send time and bounded retry state
 const webPeerIds = new Set(), announcedPeerPlatforms = new Map(), platformAnnouncedTo = new Set();
 const lookupTimers = new Map();
@@ -846,11 +846,19 @@ async function applyOnline(list) {
   if (dirty) persist();
   updateDrop(); renderPeers(); renderRail(); notifyNew();
 }
+const removalSentAt = new Map();
+function sendFriendRemoval(id) {
+  const now = Date.now();
+  if ((removalSentAt.get(id) ?? -Infinity) > now - 15000) return;
+  if (removalSentAt.size >= 200) removalSentAt.delete(removalSentAt.keys().next().value);
+  removalSentAt.set(id, now);
+  sig(id, { t: 'fx' });
+}
 async function handleResolved(m) {
   if (!m || typeof m.id !== 'string' || m.id === me?.id) return;
   const code = await deviceCode(m.id);
   if (m.code && m.code !== code) return;
-  if (gone.includes(m.id)) { sig(m.id, { t: 'fx' }); gone = gone.filter(id => id !== m.id); persist(); return; }
+  if (gone.includes(m.id)) { sendFriendRemoval(m.id); return; }
   if (pendOut.some(o => o.code === code)) sendPendingFriendRequest(m.id, code);
 }
 async function friendSig(from, d) {
@@ -875,11 +883,20 @@ async function friendSig(from, d) {
   } else if (d.t === 'fd') {                                       // they declined
     if (!pendOut.some(o => o.code === code)) return;
     pendOut = pendOut.filter(o => o.code !== code); persist(); renderPeers(); toast('Your friend request was declined', 'cancelled');
-  } else if (d.t === 'fx') {                                       // they removed us
+  } else if (d.t === 'fx') {
     pendIn = pendIn.filter(r => r.id !== from);
-    const f = friends.find(x => x.id === from); if (!f) return persist();
-    friends = friends.filter(x => x.id !== from); peers = peers.filter(p => p.id !== from);
-    persist(); updateDrop(); renderPeers(); renderRail(); notify('Friend removed', f.name + ' removed you');
+    const friend = friends.find(item => item.id === from);
+    friends = friends.filter(item => item.id !== from);
+    peers = peers.filter(peer => peer.id !== from);
+    updateDrop(); renderPeers(); renderRail();
+    if (friend) notify('Friend removed', friend.name + ' removed you');
+    await api.saveFriends({ friends, out: pendOut, inc: pendIn, gone });
+    sig(from, { t: 'fx-ack' });
+    syncFriendState();
+  } else if (d.t === 'fx-ack' && gone.includes(from)) {
+    removalSentAt.delete(from);
+    gone = gone.filter(id => id !== from);
+    persist();
   }
 }
 async function addByCode(input) {
@@ -904,7 +921,8 @@ function declineReq(id) { pendIn = pendIn.filter(x => x.id !== id); sig(id, { t:
 function removeFriend(id) {
   if (!isFriend(id)) return;
   friends = friends.filter(f => f.id !== id);
-  if (peers.some(p => p.id === id)) sig(id, { t: 'fx' }); else gone = [...gone, id].slice(-200);   // offline: tell them when they come back
+  gone = [...gone, id].slice(-200);
+  if (peers.some(p => p.id === id)) sig(id, { t: 'fx' });
   peers = peers.filter(p => p.id !== id); if (sel === id) sel = null;
   persist(); updateDrop(); renderPeers(); renderRail();
 }

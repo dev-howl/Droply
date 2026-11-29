@@ -105,9 +105,11 @@ test('removing a friend: told right away if online, otherwise when they come bac
   for (const id of ['bob', 'carol']) { await t.friendSig(id, { t: 'fr', name: id }); t.acceptReq(id); }
   await t.setOnline([{ id: 'bob', name: 'bob' }]); A.sig.length = 0;
   t.removeFriend('bob'); assert(A.sig.some(m => m.to === 'bob' && m.data.t === 'fx'));
-  t.removeFriend('carol'); assert.deepStrictEqual(plain(t.gone), ['carol']);
+  t.removeFriend('carol'); assert.deepStrictEqual(plain(t.gone), ['bob', 'carol']);
   A.sig.length = 0; await t.handleResolved({ id: 'carol' });
-  assert(A.sig.some(m => m.to === 'carol' && m.data.t === 'fx')); assert.deepStrictEqual(plain(t.gone), []); assert.strictEqual(t.friends.length, 0);
+  assert(A.sig.some(m => m.to === 'carol' && m.data.t === 'fx')); assert.deepStrictEqual(plain(t.gone), ['bob', 'carol']);
+  await t.friendSig('carol', { t: 'fx-ack' });
+  assert.deepStrictEqual(plain(t.gone), ['bob']); assert.strictEqual(t.friends.length, 0);
 });
 test('being removed by a friend removes them from our list too', async () => {
   const { t } = user('alice', 'Alice');
