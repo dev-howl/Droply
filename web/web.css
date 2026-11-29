@@ -1013,7 +1013,14 @@ html.droply-web .web-profile-qr { display: none; }
   html.droply-web #pair #peerAv {
     width: 34px; min-width: 34px; height: 34px; flex-basis: 34px; border-radius: 10px;
   }
-  html.droply-web #pair .packet { top: calc(50% - 34px); width: 12px; height: 15px; }
+  html.droply-web #pair { position: relative; margin-top: 22px; }
+  html.droply-web #pair .link { position: static; }
+  html.droply-web #pair .link::before { left: calc(50% - 24px); right: calc(50% - 24px); }
+  html.droply-web #pair .transferPackets {
+    inset: auto auto calc(100% + 4px) 50%; width: 46px; height: 15px;
+    transform: translateX(-50%);
+  }
+  html.droply-web #pair .packet { top: 0; width: 12px; height: 15px; }
 }
 @media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
   html.droply-web #pair .packet.out,
@@ -1034,7 +1041,6 @@ html.droply-web .web-profile-qr { display: none; }
   html.droply-web .strip-friends { gap: 8px; padding: 3px 2px 7px; }
   html.droply-web .strip-tile {
     position: relative; flex: 0 0 82px; min-width: 0;
-    border: 1px solid var(--line); border-radius: 12px; background: var(--card);
   }
   html.droply-web .strip-friend { width: 100%; padding: 9px 5px 7px; }
   html.droply-web .strip-friend.selected .strip-avatar { outline-offset: -2px; }
