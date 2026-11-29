@@ -4,6 +4,7 @@ html[data-theme=light]{color-scheme:light;--bg:#eef5ff;--win:#f4f8ff;--bar:#f4f8
 html[data-theme=light] body{background:radial-gradient(900px 500px at 50% 38%,rgba(59,130,246,.09),transparent 70%),linear-gradient(180deg,#f7faff,#edf4fd)}
 html[data-theme=light] #titlebar{color:var(--text)}
 html[data-theme=light] .rail{background:var(--rail)}
+html[data-theme=light] #onlineFriendTooltip{background:#fff}
 html[data-theme=light] .rbtn{color:var(--mute)}
 html[data-theme=light] .fr .dot{border-color:var(--rail)}
 html[data-theme=light] .codebox{background:var(--code)}
