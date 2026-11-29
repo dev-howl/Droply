@@ -1,5 +1,5 @@
 window.CONFIG = {
-  "SERVER_URL": "wss://droply-server-91kh.onrender.com",
+  "SERVER_URL": "wss://droply-web-gateway.onrender.com",
   "ICE": [
     {
       "urls": "stun:stun.l.google.com:19302"

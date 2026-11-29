@@ -30,6 +30,7 @@ function createServer(options={}){
    }
    if(req.method==='GET'&&route==='/')return json(res,200,{service:'DROPLY signaling',protocol:2});
    if(store?.ready)await store.ready;
+   if(req.method==='GET'&&route==='/health')return json(res,store?200:503,{ready:!!store});
    if(req.method==='GET'&&route==='/auth/status')return json(res,200,{protocol:2,enrollment:!!store&&admin.length>=32,automaticRegistration:!!store});
    if(req.method==='POST'&&route==='/auth/register'){
     if(!limit('register:'+ip,10,60000)||!limit('register-global',200,3600000))return json(res,429,{error:'Please try again shortly'});
@@ -77,6 +78,7 @@ function createServer(options={}){
    if(ws.readyState!==1)return;
    let m;try{m=JSON.parse(raw);}catch{return ws.close(4400,'Invalid message');}if(!m||typeof m!=='object')return;
    if(mode==='device'&&!identity){if(m.t!=='auth'||!(identity=await store.authenticate(m.token)))return deny(ws,'Device credential invalid or revoked');if(!sessions.has(identity))sessions.set(identity,new Set());sessions.get(identity).add(ws);clearTimeout(timeout);send(ws,{t:'authenticated',id:identity});return;}
+   if(m.t==='gateway-ping'&&Number.isSafeInteger(m.id)){send(ws,{t:'gateway-pong',id:m.id});return;}
    if(m.t==='hello'){
     const id=identity;
     if(typeof id!=='string'||typeof m.name!=='string'||!m.name.trim())return;

@@ -4,6 +4,8 @@ Droply 1.0.0 desktop clients connect automatically. Users share their device cod
 
 ## Run and deploy
 
+The public Render service on `droply-web-gateway.onrender.com` can serve native and browser clients directly from one signaling process. Use `npm --prefix server ci` as the build command and `npm --prefix server start` as the start command. Set `DATABASE_URL` to a PostgreSQL database, `ADMIN_TOKEN` to a server-only secret of at least 32 characters, and `WEB_ALLOWED_ORIGINS` to `https://dev-howl.github.io`. Set the Render health check path to `/health`. The public GitHub Pages app supplies the browser UI.
+
 From server/, run npm ci then npm start. On Render, keep the existing service and URL, select dev-howl/Droply on main, leave Root Directory empty, set Build Command to npm --prefix server ci and Start Command to npm --prefix server start. Preserve existing environment variables and the existing Neon database when moving repositories.
 
 Environment variables:

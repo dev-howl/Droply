@@ -7,7 +7,7 @@ const { promisify } = require('node:util');
 const open = promisify(execFile);
 
 const HOST = '127.0.0.1';
-const SIGNALING_ORIGIN = 'https://droply-server-91kh.onrender.com';
+const SIGNALING_ORIGIN = 'https://droply-web-gateway.onrender.com';
 const CODE = /^DRP-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
 
 function escapeHtml(value) {

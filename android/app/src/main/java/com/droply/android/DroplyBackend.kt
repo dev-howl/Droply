@@ -51,8 +51,8 @@ class DroplyBackend(val activity: MainActivity, private val webView: WebView) {
         // OkHttp sends ping frames and disconnects unresponsive sockets itself.
         // Without this, Android can retain a half-open connection after doze.
         .pingInterval(8, TimeUnit.SECONDS).build()
-    private val server = "wss://droply-server-91kh.onrender.com"
-    private val origin = "https://droply-server-91kh.onrender.com"
+    private val server = "wss://droply-web-gateway.onrender.com"
+    private val origin = "https://droply-web-gateway.onrender.com"
     private val maxTransferBytes = 1L shl 40
     private val maxFiles = 1000
     private val codePattern = Regex("^DRP-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$")
