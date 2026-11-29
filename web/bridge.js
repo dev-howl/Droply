@@ -130,11 +130,38 @@
       attachFriendHover(frame, friend.id);
       button.append(frame, name, status);
       button.onclick = () => selectFriend(friend.id);
-      list.append(button);
+      const tile = document.createElement('div');
+      tile.className = 'strip-tile';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'strip-remove';
+      remove.setAttribute('aria-label', 'Remove ' + friend.name);
+      remove.innerHTML = ICON.x;
+      remove.onclick = () => confirmRemove(friend);
+      tile.append(button, remove);
+      list.append(tile);
     });
   };
   document.addEventListener('DOMContentLoaded', () => {
     const main = document.querySelector('main');
+    const codeRow = document.querySelector('#codeRow');
+    if (codeRow) {
+      const qrActions = document.createElement('div');
+      qrActions.className = 'friend-qr-actions web-profile-qr';
+      for (const [label, target] of [['Show my QR code', '#showFriendQr'], ['Scan a QR code', '#scanFriendQr']]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'ghost';
+        button.textContent = label;
+        button.onclick = () => {
+          closeSetup();
+          openAddFriend();
+          document.querySelector(target)?.click();
+        };
+        qrActions.append(button);
+      }
+      codeRow.append(qrActions);
+    }
     // Keep Web's upload and friend actions visible together on every screen.
     // Reuse the existing friend and file controls so transfer logic stays shared.
     {
