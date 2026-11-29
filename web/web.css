@@ -11,7 +11,7 @@ html.droply-web #sig{opacity:.45}
   html.droply-web #titlebar{height:50px}
   html.droply-web .rail{order:2;width:100%;height:calc(65px + env(safe-area-inset-bottom,0px));min-height:calc(65px + env(safe-area-inset-bottom,0px));max-height:calc(65px + env(safe-area-inset-bottom,0px));padding:7px max(8px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:8px;border-right:0;border-top:1px solid var(--line);background:var(--rail,#0d1524);flex-direction:row;justify-content:center;overflow:hidden}
   html.droply-web .rail .rsep{display:none}
-  html.droply-web #frList{flex:0 1 auto;width:max-content;max-width:100%;min-width:0;min-height:0;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:8px;padding:4px 0;scrollbar-width:none}
+  html.droply-web #frList{flex:0 1 auto;width:max-content;max-width:100%;min-width:0;min-height:0;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:8px;padding:4px 0}
   html.droply-web #frList:empty{display:none}
   html.droply-web .rail .rbtn{width:43px;height:43px;border-radius:12px}
   html.droply-web .rail #railAv,html.droply-web .rail .fav,html.droply-web .rail .fr{width:39px;height:39px;border-radius:11px}
@@ -1052,15 +1052,6 @@ html.droply-web #drop > .web-mobile-upload-hint { display: none; }
 @media (orientation: portrait) and (max-width: 900px) {
   html.droply-web .strip-heading { margin-bottom: 3px; }
   html.droply-web .strip-friends { gap: 4px; padding: 2px 2px 0; }
-  html.droply-web .strip-friends { scrollbar-width: none; }
-  html.droply-web .strip-friends::-webkit-scrollbar { display: none; }
-  html.droply-web .strip-scrollbar {
-    position: relative; height: 4px; margin: 5px 2px 0; border-radius: 4px;
-    background: var(--line); pointer-events: none;
-  }
-  html.droply-web .strip-scrollbar > div {
-    position: absolute; height: 100%; border-radius: inherit; background: var(--mute);
-  }
   html.droply-web .strip-tile {
     position: relative; flex: 0 0 82px; min-width: 0;
   }

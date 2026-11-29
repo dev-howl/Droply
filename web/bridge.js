@@ -91,24 +91,10 @@
   const friendStrip = document.createElement('section');
   friendStrip.id = 'webFriendsStrip';
   friendStrip.setAttribute('aria-label', 'Friends');
-  friendStrip.innerHTML = '<div class="strip-heading"><b>Friends</b><small>0 online · 0 offline</small></div><div class="strip-friends"></div><div class="strip-scrollbar" aria-hidden="true" hidden><div></div></div>';
+  friendStrip.innerHTML = '<div class="strip-heading"><b>Friends</b><small>0 online · 0 offline</small></div><div class="strip-friends"></div>';
   document.querySelector('.pairwrap').before(friendStrip);
   const friendList = friendStrip.querySelector('.strip-friends');
-  const friendScrollbar = friendStrip.querySelector('.strip-scrollbar');
-  const friendThumb = friendScrollbar.firstElementChild;
-  function updateFriendScrollbar() {
-    const { clientWidth, scrollWidth, scrollLeft } = friendList;
-    const overflow = scrollWidth - clientWidth;
-    friendScrollbar.hidden = !clientWidth || overflow <= 1;
-    if (friendScrollbar.hidden) return;
-    const width = Math.max(12, clientWidth / scrollWidth * 100);
-    const position = Math.max(0, Math.min(1, Math.abs(scrollLeft) / overflow));
-    friendThumb.style.width = width + '%';
-    friendThumb.style.left = position * (100 - width) + '%';
-  }
-  friendList.addEventListener('scroll', updateFriendScrollbar, { passive: true });
-  const friendListResize = new ResizeObserver(updateFriendScrollbar);
-  friendListResize.observe(friendList);
+  let updateFriendScrollbar;
   window.renderAndroidFriends = (friends, peers, selected) => {
     const online = new Set(peers.map(peer => peer.id));
     const list = friendStrip.querySelector('.strip-friends');
@@ -157,7 +143,8 @@
       tile.append(button, remove);
       list.append(tile);
     });
-    updateFriendScrollbar();
+    if (updateFriendScrollbar) updateFriendScrollbar();
+    else updateFriendScrollbar = attachFriendStripScrollbar(friendList);
   };
   document.addEventListener('DOMContentLoaded', () => {
     const main = document.querySelector('main');

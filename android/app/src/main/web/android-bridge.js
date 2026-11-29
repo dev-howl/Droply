@@ -99,6 +99,7 @@
     friendStrip.id = 'androidFriendsStrip'; friendStrip.setAttribute('aria-label', 'Friends');
     friendStrip.innerHTML = '<div class="strip-heading"><b>Friends</b><small></small></div><div class="strip-friends"></div>';
     document.querySelector('.pairwrap').before(friendStrip);
+    const refreshFriendScrollbar = attachFriendStripScrollbar(friendStrip.querySelector('.strip-friends'));
     window.renderAndroidFriends = (friends, peers, selected) => {
       const online = new Set(peers.map(peer => peer.id));
       const list = friendStrip.querySelector('.strip-friends'); list.replaceChildren();
@@ -119,6 +120,7 @@
         attachFriendHover(button.firstElementChild, friend.id);
         button.append(name, state); button.onclick = () => selectFriend(friend.id); list.append(button);
       });
+      refreshFriendScrollbar();
     };
     renderRail();
     // The Android add-friend form is anchored to its own navigation button.

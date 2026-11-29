@@ -30,7 +30,13 @@ body.rightWindowControls #titlebar{padding-right:162px}
 #gearBtn{width:44px;height:44px;border-radius:12px}
 .rsep{width:36px;height:1px;background:var(--line);flex:none}
 #frList{flex:1;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;gap:16px;padding:8px 0}
-#frList::-webkit-scrollbar{width:0}
+#frList::-webkit-scrollbar{width:6px;height:6px}
+#frList::-webkit-scrollbar-track{background:var(--line);border-radius:6px}
+#frList::-webkit-scrollbar-thumb{background:var(--mute);border:0;border-radius:6px}
+.strip-friends{scrollbar-width:none}
+.strip-friends::-webkit-scrollbar{display:none}
+.strip-scrollbar{position:relative;height:4px;margin:5px 2px 0;border-radius:4px;background:var(--line);pointer-events:none}
+.strip-scrollbar>div{position:absolute;height:100%;border-radius:inherit;background:var(--mute)}
 .fr{position:relative;width:50px;height:50px;flex:none;cursor:pointer;border-radius:14px;transition:.15s}
 .fr:hover{transform:scale(1.05)}
 html:not(.droply-android) .rail>.rbtn.active{transition:transform .15s,filter .15s}
@@ -568,6 +574,28 @@ function renderReqs() {
   if (!$('#friendRequests').classList.contains('hidden')) requestAnimationFrame(positionFriendRequests);
 }
 // Left sidebar: every accepted friend, online ones first. Green dot = online, red = offline.
+function attachFriendStripScrollbar(list) {
+  const track = document.createElement('div');
+  track.className = 'strip-scrollbar';
+  track.setAttribute('aria-hidden', 'true');
+  const thumb = document.createElement('div');
+  track.append(thumb);
+  list.after(track);
+  function update() {
+    const { clientWidth, scrollWidth, scrollLeft } = list;
+    const overflow = scrollWidth - clientWidth;
+    track.hidden = !clientWidth || overflow <= 1;
+    if (track.hidden) return;
+    const width = Math.max(12, clientWidth / scrollWidth * 100);
+    const position = Math.max(0, Math.min(1, Math.abs(scrollLeft) / overflow));
+    thumb.style.width = width + '%';
+    thumb.style.insetInlineStart = position * (100 - width) + '%';
+  }
+  list.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(list);
+  update();
+  return update;
+}
 function renderRail() {
   hideFriendHover();
   window.renderAndroidFriends?.(friends, peers, sel, peerPlatform);
