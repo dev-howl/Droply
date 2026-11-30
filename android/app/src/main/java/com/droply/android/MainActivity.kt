@@ -8,6 +8,9 @@ import android.content.ContentValues
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.File
 import android.net.Uri
 import android.os.Bundle
@@ -104,7 +107,29 @@ open class MainActivity : Activity() {
             }
         }
         setContentView(webView, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        if (isTelevision) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+                    val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+                    view.setPadding(0, 0, 0, keyboard.bottom)
+                    insets
+                }
+                ViewCompat.requestApplyInsets(webView)
+            }
+            hideTvSystemBars()
+        }
         webView.loadUrl("file:///android_asset/www/index.html")
+    }
+
+    private fun hideTvSystemBars() {
+        WindowCompat.getInsetsController(window, window.decorView)
+            .hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && isTelevision && ::webView.isInitialized) hideTvSystemBars()
     }
 
     private fun validatedQrPng(dataUrl: String, code: String): ByteArray? {

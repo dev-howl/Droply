@@ -1331,7 +1331,7 @@ function openSetup(edit) {
   $('#codeRow').classList.toggle('hidden', !edit); $('#setupX').classList.toggle('hidden', !edit); $('#saveBtn').textContent = edit ? 'Save' : 'Get started';
   if (edit) deviceCode(me.id).then(c => { $('#myCode').textContent = c; });
   $('#updateBtn').classList.toggle('hidden', !edit || !!window.DroplyWeb);
-  if (!window.DroplyWeb) $('#nameInput').focus();
+  if (!window.DroplyWeb && !document.documentElement.classList.contains('droply-android-tv')) $('#nameInput').focus();
 }
 const closeSetup = () => $('#setup').classList.add('hidden');
 $('#setupX').onclick = closeSetup;
@@ -1488,7 +1488,10 @@ $('#gearBtn').onclick = () => openSetup(true);
 const togglePicker = e => { e.stopPropagation(); $('#addMsg').textContent = ''; $('#picker').classList.toggle('hidden'); };
 $('#peerBox').onclick = togglePicker; $('#peopleBtn').onclick = openFriendRequests;
 document.addEventListener('click', e => { if (!e.composedPath().includes($('#picker'))) $('#picker').classList.add('hidden'); });
-window.addEventListener('focus', () => { if (!window.DroplyWeb && !$('#setup').classList.contains('hidden')) $('#nameInput').focus(); });
+window.addEventListener('focus', () => {
+  if (!window.DroplyWeb && !document.documentElement.classList.contains('droply-android-tv') &&
+    !$('#setup').classList.contains('hidden')) $('#nameInput').focus();
+});
 api.on('menu-bar-action', section => {
   if (!me || !['add-friend', 'transfers', 'settings'].includes(section)) return;
   if (section === 'settings') {

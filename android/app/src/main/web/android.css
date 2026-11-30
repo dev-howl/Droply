@@ -209,6 +209,50 @@ html.droply-android-tv .settings-content .intro,html.droply-android-tv .setting-
 html.droply-android-tv .setting-row small{font-size:15px}
 html.droply-android-tv #sig{font-size:13px}
 
+html.droply-android-tv {
+  --tv-control-size: clamp(32px, 10dvh, 64px);
+  --tv-rail-width: calc(var(--tv-control-size) + 32px);
+}
+html.droply-android-tv body { margin: 0; padding: 0; }
+html.droply-android-tv .rail {
+  box-sizing: border-box; width: var(--tv-rail-width);
+  padding: clamp(6px, 2dvh, 20px) 0; gap: clamp(4px, 1.5dvh, 14px);
+}
+html.droply-android-tv .rail .rbtn,
+html.droply-android-tv .rail #addFriendBtn,
+html.droply-android-tv .rail #gearBtn,
+html.droply-android-tv .rail #railAv,
+html.droply-android-tv .rail .fr,
+html.droply-android-tv .rail .fav {
+  width: var(--tv-control-size); height: var(--tv-control-size); padding: 0;
+  border-radius: 14px;
+}
+html.droply-android-tv .rail .rbtn svg,
+html.droply-android-tv .rail .frx svg { flex: none; }
+html.droply-android-tv .rail .frx {
+  top: 0; right: 0; width: 24px; height: 24px; padding: 0;
+  border-radius: 50%; opacity: 1;
+}
+html.droply-android-tv #settingsPane { inset-inline-start: var(--tv-rail-width); }
+html.droply-android-tv main { min-width: 0; }
+html.droply-android-tv #setup { overflow: auto; align-items: flex-start; }
+html.droply-android-tv #setup > .box {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  width: min(100%, 470px); gap: 8px 14px; align-items: center;
+  max-height: none; overflow: visible;
+}
+html.droply-android-tv #setup > .box > :is(h2, p, #codeRow, #updateBtn) { grid-column: 1 / -1; }
+html.droply-android-tv #setup > .box > p { margin: 0; }
+html.droply-android-tv #setupAvatarWrap { grid-column: 1; grid-row: 3; }
+html.droply-android-tv #setupAv { width: 56px; height: 56px; font-size: 24px; border-radius: 12px; }
+html.droply-android-tv #nameInput { grid-column: 2; grid-row: 3; min-width: 0; }
+html.droply-android-tv #saveBtn { grid-column: 1 / -1; justify-self: center; padding: 8px 22px; }
+html.droply-android-tv body:has(#setup:not(.hidden)) > :is(main, .rail) { visibility: hidden; }
+@media (max-height: 300px) {
+  html.droply-android-tv #setup > .box { margin: 0 auto; }
+  html.droply-android-tv #setup > .box > p { display: none; }
+}
+
 /* Keep the settings title bar visible above the settings surface in landscape. */
 @media (orientation:landscape){
   html.droply-android .profile-hero{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left}
