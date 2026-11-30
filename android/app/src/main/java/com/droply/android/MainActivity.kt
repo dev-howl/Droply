@@ -17,6 +17,7 @@ import android.provider.MediaStore
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.webkit.ValueCallback
@@ -26,7 +27,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 
-class MainActivity : Activity() {
+open class MainActivity : Activity() {
     data class PickerJob(val type: String, val callbackId: String? = null, val transferId: String? = null)
 
     private lateinit var webView: WebView
@@ -37,12 +38,18 @@ class MainActivity : Activity() {
     private var activePicker: PickerJob? = null
     private var notificationPermissionRequested = false
     internal val isTelevision: Boolean
-        get() = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+        get() = this is TvActivity || packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
     @Volatile var droplyForeground: Boolean = false
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isTelevision && this !is TvActivity) {
+            startActivity(Intent(this, TvActivity::class.java))
+            finish()
+            return
+        }
         if (isTelevision) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.statusBarColor = android.graphics.Color.rgb(14, 21, 35)
         window.navigationBarColor = android.graphics.Color.rgb(13, 21, 36)
@@ -295,9 +302,11 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         fileResult?.onReceiveValue(null)
         fileResult = null
-        if (isFinishing) backend.close()
-        webView.removeJavascriptInterface("DroplyAndroid")
-        webView.destroy()
+        if (isFinishing && ::backend.isInitialized) backend.close()
+        if (::webView.isInitialized) {
+            webView.removeJavascriptInterface("DroplyAndroid")
+            webView.destroy()
+        }
         super.onDestroy()
     }
 

@@ -41,7 +41,7 @@
 | Android | [Signed APK](https://github.com/dev-howl/Droply/releases/download/v1.0.0/Droply-Android-1.0.0.apk) | Android 10+ |
 | Web | [Open Droply Web](https://dev-howl.github.io/Droply/app/) | Browser preview |
 
-The macOS installer may require manual Gatekeeper approval. On Android, the APK appears as **Droply (New)** and uses a separate device identity from the legacy app.
+The macOS installer may require manual Gatekeeper approval. On Android, the APK appears as **Droply** and uses a separate device identity from the legacy app.
 
 ## Droply Web
 

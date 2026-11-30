@@ -181,6 +181,22 @@ html.droply-android-tv .sect{font-size:15px}
 html.droply-android-tv button{font-size:19px;padding:15px 22px;border-radius:14px}
 html.droply-android-tv .row{padding:18px 22px}
 html.droply-android-tv .nm{font-size:21px}
+@media (max-height: 650px) {
+  html.droply-android-tv .rail{width:84px;padding:12px 0;gap:10px}
+  html.droply-android-tv main{padding:20px 24px;gap:16px}
+  html.droply-android-tv .head>div:first-child{transform:none}
+  html.droply-android-tv h1{font-size:44px}
+  html.droply-android-tv .head p{font-size:16px}
+  html.droply-android-tv .pcard{min-width:0;padding:12px;gap:10px}
+  html.droply-android-tv .pcard .av{width:48px;height:48px;border-radius:14px}
+  html.droply-android-tv .pcard b{font-size:19px}
+  html.droply-android-tv .pcard small{font-size:14px}
+  html.droply-android-tv .link{width:88px}
+  html.droply-android-tv .link>span{width:56px;height:56px;border-width:6px}
+  html.droply-android-tv #drop{min-height:145px;padding:16px}
+  html.droply-android-tv #drop h2{font-size:24px}
+  html.droply-android-tv #drop p{font-size:16px}
+}
 html.droply-android-tv .sub{font-size:17px}
 html.droply-android-tv .st{font-size:22px}
 html.droply-android-tv #settingsPane{inset:0 0 0 104px}

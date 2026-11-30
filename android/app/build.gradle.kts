@@ -41,7 +41,6 @@ android {
         manifestPlaceholders["droplyAppLabel"] =
             when {
                 qrSharingPreview -> "Droply QR Preview"
-                droplyNewInstall -> "Droply (New)"
                 else -> "Droply"
             }
     }
