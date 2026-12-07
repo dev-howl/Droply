@@ -130,13 +130,16 @@
     addPopup.setAttribute('aria-modal', 'false');
     const positionAddPopup = () => {
       if (addPopup.classList.contains('hidden')) return;
+      if (typeof window.positionAnchoredPopup === 'function') {
+        window.positionAnchoredPopup(addPopup, addButton);
+        return;
+      }
       const anchor = addButton.getBoundingClientRect(), panel = addPanel.getBoundingClientRect();
-      const horizontal = getComputedStyle(document.querySelector('.rail')).flexDirection === 'row';
-      let left = horizontal ? anchor.right - panel.width : anchor.right + 12;
-      let top = horizontal ? anchor.top - panel.height - 10 : anchor.bottom - panel.height;
-      left = Math.max(12, Math.min(left, innerWidth - panel.width - 12));
-      top = Math.max(12, Math.min(top, innerHeight - panel.height - 12));
-      addPanel.style.left = `${left}px`; addPanel.style.top = `${top}px`;
+      const bounds = document.documentElement.getBoundingClientRect();
+      const width = document.documentElement.clientWidth || bounds.width || innerWidth;
+      const height = document.documentElement.clientHeight || bounds.height || innerHeight;
+      addPanel.style.left = `${Math.max(12, Math.min(anchor.right + 12, width - panel.width - 12))}px`;
+      addPanel.style.top = `${Math.max(12, Math.min(anchor.bottom - panel.height, height - panel.height - 12))}px`;
     };
     const openAdd = addButton.onclick;
     addButton.onclick = event => {

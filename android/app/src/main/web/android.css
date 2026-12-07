@@ -253,6 +253,157 @@ html.droply-android-tv body:has(#setup:not(.hidden)) > :is(main, .rail) { visibi
   html.droply-android-tv #setup > .box > p { display: none; }
 }
 
+/* Android TV: make the WebView use its full display bounds. Some TV launchers
+   report a wider layout viewport than the visible app area; bounding both the
+   root and the rail prevents phantom side gutters and keeps every action in
+   the scrollable navigation column. */
+html.droply-android-tv,
+html.droply-android-tv body {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+html.droply-android-tv body {
+  position: relative;
+  inset: auto;
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+html.droply-android-tv .rail {
+  position: relative;
+  inset: auto;
+  box-sizing: border-box;
+  flex: 0 0 var(--tv-rail-width);
+  width: var(--tv-rail-width);
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+html.droply-android-tv .rail::-webkit-scrollbar { display: none; }
+html.droply-android-tv #frList {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+html.droply-android-tv main {
+  position: relative;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  max-width: calc(100% - var(--tv-rail-width));
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.droply-android-tv #settingsPane {
+  inset: 0 !important;
+  width: auto;
+  max-width: none;
+  z-index: 80;
+}
+
+/* TV dialogs use the whole display: the short anchored popover is too cramped
+   for remote navigation and can be clipped by the navigation rail. */
+html.droply-android-tv #addFriend {
+  position: fixed;
+  inset: 0 !important;
+  width: auto;
+  height: auto;
+  padding: clamp(20px, 4vh, 48px);
+  overflow: auto;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 8, 18, .78);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  z-index: 90;
+}
+html.droply-android-tv #addFriend:not(.hidden) { display: flex !important; }
+html.droply-android-tv #addFriend .box {
+  position: relative;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(600px, calc(100vw - 80px));
+  max-height: calc(100dvh - 48px);
+  padding: 42px 38px 32px;
+  gap: 18px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: radial-gradient(380px 220px at 50% 0%, rgba(59,130,246,.2), transparent 75%), var(--card);
+  pointer-events: auto;
+}
+html.droply-android-tv #settingsPane {
+  padding: 0;
+  background: var(--canvas);
+}
+html.droply-android-tv .settings-head {
+  min-height: 92px;
+  padding: 22px 40px;
+}
+html.droply-android-tv .settings-head h2 { font-size: clamp(30px, 4vh, 42px); }
+html.droply-android-tv .settings-layout { min-height: 0; overflow: hidden; }
+html.droply-android-tv .settings-nav {
+  flex: 0 0 clamp(220px, 24vw, 300px);
+  width: clamp(220px, 24vw, 300px);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+html.droply-android-tv .settings-content {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: auto;
+}
+html.droply-android-tv button:focus-visible,
+html.droply-android-tv input:focus-visible,
+html.droply-android-tv .rbtn:focus-visible,
+html.droply-android-tv .pcard:focus-visible,
+html.droply-android-tv .peer:focus-visible {
+  outline: 4px solid #91c5ff;
+  outline-offset: 4px;
+}
+html.droply-android-tv h1,
+html.droply-android-tv h2,
+html.droply-android-tv h3,
+html.droply-android-tv .settings-nav button,
+html.droply-android-tv button,
+html.droply-android-tv input,
+html.droply-android-tv body {
+  font-family: 'Droply Poppins', 'Arial', sans-serif;
+}
+
+@font-face {
+  font-family: 'Droply Poppins';
+  src: url('assets/Poppins-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+html.droply-android-tv h1 { font-size: clamp(38px, 6vh, 64px); line-height: 1.1; height: auto; }
+html.droply-android-tv .head p { font-size: clamp(15px, 2.1vh, 20px); }
+html.droply-android-tv #status { font-size: clamp(14px, 1.9vh, 18px); }
+html.droply-android-tv #drop h2 { font-size: clamp(24px, 3.6vh, 36px); }
+html.droply-android-tv #drop p { font-size: clamp(16px, 2.3vh, 22px); }
+html.droply-android-tv button { font-size: clamp(15px, 2vh, 19px); }
+html.droply-android-tv #addFriend h2 { font-size: clamp(28px, 4vh, 38px); }
+html.droply-android-tv #addFriend .field label,
+html.droply-android-tv #addFriend .field .hint { font-size: clamp(13px, 1.8vh, 17px); }
+
 /* Keep the settings title bar visible above the settings surface in landscape. */
 @media (orientation:landscape){
   html.droply-android .profile-hero{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left}
@@ -293,6 +444,27 @@ html.droply-android-phone .strip-friend .strip-avatar .av{margin:0}
 html.droply-android-phone .strip-friend .strip-avatar{overflow:visible}
 html.droply-android-phone .strip-friends{padding:10px 8px}
 
+/* Give remote-only icon controls a visible fallback while their SVG loads. */
+html.droply-android-tv .closeX svg,
+html.droply-android-tv .cp svg {
+  display: block;
+  visibility: visible;
+  width: 22px;
+  height: 22px;
+  color: currentColor;
+  stroke: currentColor;
+}
+html.droply-android-tv .closeX:empty::before {
+  content: "×";
+  color: #e5edf9;
+  font: 400 30px/1 'Droply Poppins', Arial, sans-serif;
+}
+html.droply-android-tv .cp:empty::before {
+  content: "▢";
+  color: #e5edf9;
+  font: 400 23px/1 'Droply Poppins', Arial, sans-serif;
+}
+
 /* QR expands the anchored popup; bound its scroll container to the real
    Android WebView viewport on phones, tablets and landscape orientations. */
 html.droply-android #addFriend .box{
@@ -310,3 +482,331 @@ html.droply-android,html.droply-android body{
   touch-action:pan-x pan-y;
   -webkit-text-size-adjust:100%;
 }
+
+/* Android TV: the hidden Android titlebar is still a flex item. Its intrinsic
+   width created the persistent blank gutter before the navigation rail. */
+html.droply-android-tv #titlebar{display:none!important}
+
+/* Keep first-run text and controls on one centered, responsive column. */
+html.droply-android-tv #setup{
+  align-items:center;
+  justify-content:center;
+  padding:clamp(16px,4vh,40px);
+}
+html.droply-android-tv #setup>.box{
+  display:flex;
+  align-items:center;
+  width:min(480px,100%);
+  max-height:calc(100dvh - 32px);
+  gap:clamp(10px,2vh,18px);
+  overflow:auto;
+  text-align:center;
+}
+html.droply-android-tv #setup>.box>h2,
+html.droply-android-tv #setup>.box>p,
+html.droply-android-tv #setupAvatarWrap,
+html.droply-android-tv #nameInput,
+html.droply-android-tv #codeRow,
+html.droply-android-tv #saveBtn,
+html.droply-android-tv #updateBtn{grid-column:auto;width:100%;max-width:100%;}
+html.droply-android-tv #setup>.box>h2{font-size:clamp(26px,4.5vh,40px)!important;line-height:1.15;}
+html.droply-android-tv #setup>.box>p{font-size:clamp(14px,2.2vh,18px);line-height:1.45;white-space:normal;overflow-wrap:anywhere;}
+html.droply-android-tv #setupAvatarWrap{display:flex;justify-content:center;}
+html.droply-android-tv #setupAv{width:clamp(56px,10vh,88px);height:clamp(56px,10vh,88px);font-size:clamp(24px,5vh,38px);}
+html.droply-android-tv #nameInput{min-width:0;text-align:center;}
+html.droply-android-tv #saveBtn{width:auto;min-width:150px;align-self:center;}
+html.droply-android-tv #saveBtn,
+html.droply-android-tv #updateBtn{
+  width:auto;min-width:170px;max-width:100%;min-height:48px;
+  align-self:center;padding:11px 20px;
+}
+html.droply-android-tv #setup>.box>#updateBtn{grid-column:auto;}
+
+/* TV Add Friend follows the same anchored popup interaction as other builds. */
+html.droply-android-tv #addFriend{
+  position:fixed;inset:auto;width:0;height:0;display:block;padding:0;
+  overflow:visible;background:transparent;backdrop-filter:none;
+  pointer-events:none;z-index:90;
+}
+html.droply-android-tv #addFriend:not(.hidden){display:block!important}
+html.droply-android-tv #addFriend .box{
+  position:fixed;inset:auto;box-sizing:border-box;
+  width:min(470px,calc(100vw - var(--tv-rail-width) - 36px));
+  max-height:calc(100dvh - 32px);margin:0;padding:30px 24px 22px;gap:14px;
+  overflow-x:hidden;overflow-y:auto;
+  background:radial-gradient(320px 180px at 50% 0%,rgba(59,130,246,.2),transparent 75%),var(--card);
+  border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 18px 54px rgba(0,0,0,.45);pointer-events:auto;
+}
+html.droply-android-tv #addFriend h2{font-size:clamp(24px,3.6vh,34px)}
+html.droply-android-tv #addFriend .field label,
+html.droply-android-tv #addFriend .field small{font-size:clamp(12px,1.7vh,15px)}
+html.droply-android-tv #addFriend .codebox{min-height:54px}
+html.droply-android-tv #addFriend .pk-add input{min-width:0}
+
+/* Use CSS-drawn glyphs for icon-only buttons: some Android TV WebViews paint
+   the control background but fail to paint the nested inline SVG. */
+html.droply-android-tv .closeX,
+html.droply-android-tv .cp{position:relative;color:#e5edf9;}
+html.droply-android-tv .closeX svg,
+html.droply-android-tv .cp svg{display:none!important;}
+html.droply-android-tv .closeX::before{
+  content:"×";display:block;color:#e5edf9;
+  font:400 28px/1 Arial,sans-serif;
+}
+html.droply-android-tv .cp::before,
+html.droply-android-tv .cp::after{
+  content:"";position:absolute;width:10px;height:13px;
+  border:2px solid #e5edf9;border-radius:2px;background:var(--card2);
+}
+html.droply-android-tv .cp::before{transform:translate(-2px,-2px);}
+html.droply-android-tv .cp::after{transform:translate(2px,2px);}
+html.droply-android-tv .cp.ok::before,
+html.droply-android-tv .cp.ok::after{content:none;}
+html.droply-android-tv .cp.ok{font:600 21px/1 Arial,sans-serif;}
+html.droply-android-tv .cp.ok::after{content:"✓";position:static;width:auto;height:auto;border:0;background:none;transform:none;}
+
+/* Compact navigator chosen for Android TV: keep sections within remote reach
+   in a wrapped horizontal strip, and reserve the rest of the screen for the
+   selected section's settings. */
+html.droply-android-tv #settingsPane{
+  display:flex;flex-direction:column;gap:0;
+  padding:clamp(14px,2.5vh,26px) clamp(20px,3.4vw,44px) 8px;
+  inset:0!important;overflow:hidden;background:var(--canvas);
+}
+html.droply-android-tv .settings-head{
+  flex:none;min-height:56px;padding:0 2px 10px;
+}
+html.droply-android-tv .settings-head h2{font-size:clamp(26px,3.6vh,36px);}
+html.droply-android-tv .settings-layout{
+  display:flex;flex:1 1 auto;min-height:0;flex-direction:column;overflow:hidden;
+}
+html.droply-android-tv .settings-nav{
+  display:flex;flex:none;width:100%;flex-direction:row;flex-wrap:nowrap;
+  align-items:center;gap:4px;padding:6px 0 10px;border:0;
+  border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;overscroll-behavior-x:contain;
+}
+html.droply-android-tv .settings-nav::-webkit-scrollbar{display:none}
+html.droply-android-tv .settings-nav button{
+  flex:0 0 auto;min-height:42px;padding:7px 9px;border-radius:9px;
+  font-size:clamp(13px,1.55vh,15px);white-space:nowrap;
+}
+html.droply-android-tv .settings-content{
+  flex:1 1 auto;min-height:0;width:auto;padding:14px 4px 10px;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+}
+html.droply-android-tv .settings-content h3{font-size:clamp(22px,2.8vh,28px);margin-bottom:6px;}
+html.droply-android-tv .settings-content .intro{font-size:clamp(14px,1.7vh,16px);line-height:1.45;margin-bottom:12px;}
+html.droply-android-tv .setting-row{min-height:50px;padding:10px 0;gap:12px;font-size:clamp(14px,1.7vh,16px);}
+html.droply-android-tv .setting-row small{font-size:clamp(12px,1.4vh,14px);margin-top:3px;}
+html.droply-android-tv .setting-row input[type=checkbox]{width:24px;height:24px;}
+html.droply-android-tv #settingsContent[data-section="Notifications"],
+html.droply-android-tv #settingsContent[data-section="App behavior"],
+html.droply-android-tv #settingsContent[data-section="Appearance"],
+html.droply-android-tv #settingsContent[data-section="Downloads"]{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;
+  column-gap:clamp(18px,3vw,36px);
+}
+html.droply-android-tv #settingsContent[data-section="Notifications"]>h3,
+html.droply-android-tv #settingsContent[data-section="Notifications"]>.intro,
+html.droply-android-tv #settingsContent[data-section="Notifications"]>.settings-actions,
+html.droply-android-tv #settingsContent[data-section="App behavior"]>h3,
+html.droply-android-tv #settingsContent[data-section="App behavior"]>.intro,
+html.droply-android-tv #settingsContent[data-section="App behavior"]>.settings-actions,
+html.droply-android-tv #settingsContent[data-section="Appearance"]>h3,
+html.droply-android-tv #settingsContent[data-section="Appearance"]>.intro,
+html.droply-android-tv #settingsContent[data-section="Appearance"]>.settings-actions,
+html.droply-android-tv #settingsContent[data-section="Downloads"]>h3,
+html.droply-android-tv #settingsContent[data-section="Downloads"]>.intro,
+html.droply-android-tv #settingsContent[data-section="Downloads"]>.settings-actions,
+html.droply-android-tv #settingsContent[data-section="Downloads"]>#downloadPath{grid-column:1/-1;}
+html.droply-android-tv #settingsContent[data-section="Profile"]{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,.8fr);
+  grid-template-rows:auto auto auto;column-gap:clamp(20px,4vw,48px);
+  align-content:start;align-items:center;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]>h3,
+html.droply-android-tv #settingsContent[data-section="Profile"]>.intro{grid-column:1/-1;}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-hero{
+  grid-column:1;grid-row:3;display:grid;
+  grid-template-columns:clamp(68px,10vh,88px) minmax(0,1fr);
+  grid-template-rows:repeat(3,auto);align-items:center;justify-items:start;
+  gap:6px 16px;width:100%;margin:6px 0;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-hero-avatar{
+  grid-column:1;grid-row:1/4;width:clamp(68px,10vh,88px);height:clamp(68px,10vh,88px);
+  border-radius:20px;font-size:36px;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-hero-name{
+  grid-column:2;grid-row:1;font-size:clamp(20px,2.6vh,25px);text-align:left;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-device{
+  grid-column:2;grid-row:2;padding:5px 9px;font-size:13px;white-space:nowrap;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-connection{
+  grid-column:2;grid-row:3;min-width:70px;padding:5px 10px;font-size:13px;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-actions{
+  grid-column:2;grid-row:3;align-self:end;justify-self:start;margin:0 0 2px;
+  display:flex;flex-wrap:wrap;gap:8px;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-actions button{
+  min-height:42px;padding:9px 12px;font-size:14px;white-space:nowrap;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-code{
+  grid-column:1/-1;margin:8px 0 0;max-width:none;text-align:left;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-code .codebox{max-width:480px;}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-code .hint{max-width:480px;}
+html.droply-android-tv #settingsFeedback{flex:none;min-height:30px;padding:6px 2px;font-size:13px;}
+html.droply-android-tv button:not(.rbtn):not(.closeX):not(.cp){
+  font-size:clamp(14px,1.7vh,17px);padding:11px 16px;border-radius:12px;
+}
+html.droply-android-tv .settings-nav button{padding:9px 13px;}
+html.droply-android-tv .settings-nav button{padding:7px 9px;}
+html.droply-android-tv .settings-nav button:not(.rbtn):not(.closeX):not(.cp){
+  min-height:40px;padding:6px 8px;font-size:clamp(12px,1.45vh,14px);
+}
+html.droply-android-tv #friendRequests .request-box{
+  box-sizing:border-box;width:min(390px,calc(100vw - 32px));
+  max-height:calc(100dvh - 32px);padding:16px 14px 12px;gap:10px;
+}
+html.droply-android-tv #friendRequests .closeX{top:8px;right:8px;width:34px;height:34px;}
+html.droply-android-tv #friendRequests .request-head{min-height:34px;padding-right:42px;}
+html.droply-android-tv #addFriend .closeX{top:10px;right:10px;width:38px;height:38px;}
+html.droply-android-tv #addFriend .friend-qr-actions button,
+html.droply-android-tv #addFriend .friend-qr-image-actions button{min-height:42px;padding:9px 12px;}
+
+/* Keep popup close controls pinned to the panel corner, not in the form flow. */
+html.droply-android-tv #addFriend .closeX,
+html.droply-android-tv #friendRequests .closeX{
+  position:absolute;z-index:2;top:8px;right:8px;
+  width:30px;height:30px;min-width:30px;min-height:30px;
+  padding:0;border-radius:8px;
+}
+html.droply-android-tv #addFriend .closeX{top:10px;right:10px;}
+html.droply-android-tv #friendRequests .closeX{top:8px;right:8px;}
+html.droply-android-tv #addFriend .closeX::before,
+html.droply-android-tv #friendRequests .closeX::before{font-size:22px;}
+html.droply-android-tv .settings-head .closeX{
+  position:static;width:30px;height:30px;min-width:30px;min-height:30px;
+  padding:0;border-radius:8px;
+}
+html.droply-android-tv .settings-head .closeX::before{font-size:22px;}
+html.droply-android-tv .cp{
+  position:relative;width:32px;height:32px;min-width:32px;min-height:32px;
+  flex:0 0 32px;padding:0;border-radius:8px;
+}
+html.droply-android-tv .cp::before,
+html.droply-android-tv .cp::after{width:8px;height:10px;border-width:1.7px;border-radius:2px;}
+
+/* Profile uses one aligned identity card and a compact action/code column. */
+html.droply-android-tv #settingsContent[data-section="Profile"]{
+  display:flex;flex-direction:column;align-items:stretch;
+  width:min(100%,840px);margin:0 auto;text-align:left;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]>h3,
+html.droply-android-tv #settingsContent[data-section="Profile"]>.intro{
+  width:100%;text-align:left;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-hero{
+  display:grid;grid-template-columns:clamp(68px,10vh,84px) minmax(0,1fr) auto;
+  grid-template-rows:auto auto;align-items:center;justify-items:start;
+  gap:7px 16px;width:100%;margin:8px 0 12px;padding:16px;
+  border:1px solid var(--line);border-radius:16px;background:var(--card);
+}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-hero-avatar{
+  grid-column:1;grid-row:1/3;width:clamp(68px,10vh,84px);height:clamp(68px,10vh,84px);
+  border-radius:18px;font-size:34px;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-hero-name{
+  grid-column:2;grid-row:1;font-size:clamp(20px,2.5vh,24px);text-align:left;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-device{
+  grid-column:2;grid-row:2;padding:5px 9px;font-size:13px;white-space:nowrap;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-connection{
+  grid-column:3;grid-row:1/3;min-width:70px;padding:6px 11px;font-size:13px;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-actions{
+  align-self:flex-start;justify-content:flex-start;gap:8px;margin:4px 0 8px;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-actions button{
+  min-height:40px;padding:8px 12px;font-size:14px;white-space:nowrap;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-code{
+  width:min(100%,520px);margin:4px 0 0;text-align:left;
+}
+
+/* Match both setup actions and make the first-run avatar a clear focal point. */
+html.droply-android-tv #setup>.box>#saveBtn,
+html.droply-android-tv #setup>.box>#updateBtn{
+  display:flex;box-sizing:border-box;flex:0 0 auto;align-self:center;
+  width:clamp(190px,32vw,250px);min-width:0;max-width:100%;min-height:50px;
+  justify-content:center;align-items:center;margin:0 auto;padding:11px 20px;
+}
+html.droply-android-tv #setupAvatarWrap{width:100%;}
+html.droply-android-tv #setupAv{
+  box-sizing:border-box;width:clamp(112px,17vh,152px);height:clamp(112px,17vh,152px);
+  border-radius:28px;font-size:clamp(48px,8vh,64px);
+}
+html.droply-android-tv #setupX{
+  position:absolute;top:clamp(12px,2.5vh,24px);right:clamp(12px,2.5vw,28px);left:auto;
+  z-index:4;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;
+  border-radius:10px;font-size:22px;
+}
+html.droply-android-tv #setupX::before{font-size:22px;}
+html.droply-android-tv #setup>.box{padding-bottom:18px;scroll-padding-bottom:18px;}
+html.droply-android-tv #setup #saveBtn:focus-visible,
+html.droply-android-tv #setup #updateBtn:focus-visible{
+  outline:3px solid #91c5ff;outline-offset:2px;
+}
+
+/* Android theme choices stay inside Droply instead of opening WebView's
+   platform-native select menu. */
+html.droply-android .theme-setting-row{position:relative;z-index:2;overflow:visible;}
+html.droply-android .theme-picker{position:relative;flex:none;min-width:150px;}
+html.droply-android .theme-picker-trigger{
+  display:flex;box-sizing:border-box;align-items:center;justify-content:space-between;
+  width:100%;min-height:44px;padding:9px 14px;border:1px solid var(--line);
+  border-radius:11px;background:var(--card2);color:var(--text);text-align:left;
+}
+html.droply-android .theme-picker-trigger::after{content:"⌄";margin-left:14px;color:var(--mute);font-size:18px;}
+html.droply-android .theme-picker-menu{
+  position:absolute;top:calc(100% + 7px);right:0;z-index:100;display:grid;
+  width:min(220px,calc(100vw - 36px));padding:6px;
+  border:1px solid var(--line);border-radius:14px;background:var(--card);
+  box-shadow:0 14px 38px rgba(0,0,0,.38);animation:android-pop .14s ease-out;
+}
+html.droply-android .theme-picker-menu.hidden{display:none!important;}
+html.droply-android .theme-picker-option{
+  display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;
+  padding:9px 12px;border:0;border-radius:9px;background:transparent;color:var(--text);text-align:left;
+}
+html.droply-android .theme-picker-option.selected{background:var(--card2);color:var(--accent);}
+html.droply-android .theme-picker-option.selected::after{content:"✓";font-size:16px;font-weight:700;}
+html.droply-android .theme-picker-option:focus-visible,
+html.droply-android .theme-picker-trigger:focus-visible{outline:3px solid #79b7ff;outline-offset:2px;}
+html.droply-android-phone .theme-picker{min-width:min(150px,45vw);}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-hero-avatar{
+  width:clamp(72px,10vh,84px);height:clamp(72px,10vh,84px);
+  border-radius:18px;font-size:clamp(30px,4.5vh,38px);
+}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-hero{
+  grid-template-columns:clamp(72px,10vh,84px) minmax(0,1fr) auto;
+  gap:6px 12px;margin:4px 0 8px;padding:10px 12px;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]{
+  padding-top:8px;padding-bottom:4px;overflow-y:auto;scrollbar-width:none;
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]::-webkit-scrollbar{display:none;}
+html.droply-android-tv #settingsContent[data-section="Profile"]>h3{margin:0 0 2px;}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.intro{margin:0 0 8px;}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-actions{margin:0 0 6px;}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-code{margin:0;}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-code .hint{margin-top:4px;}
+html.droply-android-tv #settingsContent[data-section="Profile"] .profile-hero-name{
+  font-size:clamp(18px,2.2vh,21px);
+}
+html.droply-android-tv #settingsContent[data-section="Profile"]>.settings-code .codebox{max-width:none;}

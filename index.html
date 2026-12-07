@@ -1365,21 +1365,30 @@ function positionFriendRequests() {
 function positionAnchoredPopup(popup, button) {
   const panel = popup.querySelector('.box');
   if (popup.classList.contains('hidden')) return;
-  const anchor = button.getBoundingClientRect(), box = panel.getBoundingClientRect();
+  const anchor = button.getBoundingClientRect();
   const railIsHorizontal = getComputedStyle($('.rail')).flexDirection === 'row';
   const pad = 12;
+  const isAndroidTv = !!window.DroplyAndroid && document.documentElement.classList.contains('droply-android-tv');
+  const viewport = window.visualViewport;
+  const viewportWidth = isAndroidTv ? (document.documentElement.clientWidth || viewport?.width || innerWidth) : innerWidth;
+  const viewportHeight = isAndroidTv ? (document.documentElement.clientHeight || viewport?.height || innerHeight) : innerHeight;
+  if (isAndroidTv) {
+    panel.style.maxWidth = `${Math.max(180, viewportWidth - pad * 2)}px`;
+    panel.style.maxHeight = `${Math.max(160, viewportHeight - pad * 2)}px`;
+  }
+  const box = panel.getBoundingClientRect();
   let left, top;
   if (railIsHorizontal) {
     left = anchor.right - box.width;
     top = anchor.top - box.height - 10;
   } else {
     left = anchor.right + 12;
-    if (left + box.width > innerWidth - pad) left = anchor.left - box.width - 12;
+    if (left + box.width > viewportWidth - pad) left = anchor.left - box.width - 12;
     top = anchor.bottom - box.height;
   }
-  left = Math.max(pad, Math.min(left, innerWidth - box.width - pad));
+  left = Math.max(pad, Math.min(left, viewportWidth - box.width - pad));
   const topLimit = (popup.id === 'addFriend' && (window.DroplyAndroid || window.DroplyWeb)) ? pad : (window.DroplyAndroid ? pad : 52);
-  top = Math.max(topLimit, Math.min(top, innerHeight - box.height - pad));
+  top = Math.max(topLimit, Math.min(top, viewportHeight - box.height - pad));
   panel.style.left = `${left}px`; panel.style.top = `${top}px`;
 }
 function outsideFriendRequests(e) {

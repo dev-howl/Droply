@@ -116,8 +116,50 @@ function renderSettings(section) {
     }
   } else if (section === 'Appearance') {
     intro('The same DROPLY layout, in your preferred palette.');
-    const row = h('label', 'setting-row', 'Theme'), select = document.createElement('select'); select.setAttribute('aria-label', 'Theme');
-    for (const value of ['dark', 'light']) { const option = h('option', '', value === 'dark' ? 'Dark' : 'Light'); option.value = value; select.append(option); } select.value = settingsState.theme; select.onchange = () => updatePreference('theme', select.value); row.append(select); body.append(row);
+    if (window.DroplyAndroid) {
+      const row = h('div', 'setting-row theme-setting-row'), label = h('span', '', 'Theme');
+      const picker = h('div', 'theme-picker'), trigger = h('button', 'ghost theme-picker-trigger');
+      const menu = h('div', 'theme-picker-menu hidden');
+      const currentTheme = settingsState.theme === 'light' ? 'light' : 'dark';
+      trigger.type = 'button'; trigger.setAttribute('aria-label', 'Choose theme');
+      trigger.setAttribute('aria-haspopup', 'listbox'); trigger.setAttribute('aria-expanded', 'false');
+      menu.setAttribute('role', 'listbox'); menu.setAttribute('aria-label', 'Theme');
+      const options = new Map();
+      const closeMenu = restoreFocus => {
+        menu.classList.add('hidden'); trigger.setAttribute('aria-expanded', 'false');
+        document.removeEventListener('pointerdown', outsideClick, true);
+        if (restoreFocus) trigger.focus();
+      };
+      const outsideClick = event => { if (!picker.contains(event.target)) closeMenu(false); };
+      const openMenu = () => {
+        menu.classList.remove('hidden'); trigger.setAttribute('aria-expanded', 'true');
+        document.addEventListener('pointerdown', outsideClick, true);
+        options.get(settingsState.theme === 'light' ? 'light' : 'dark')?.focus();
+      };
+      const setTheme = async value => {
+        closeMenu(false);
+        await updatePreference('theme', value);
+        trigger.textContent = value === 'light' ? 'Light' : 'Dark';
+        for (const [name, option] of options) {
+          option.setAttribute('aria-selected', String(name === value));
+          option.classList.toggle('selected', name === value);
+        }
+      };
+      trigger.textContent = currentTheme === 'light' ? 'Light' : 'Dark';
+      trigger.onclick = () => menu.classList.contains('hidden') ? openMenu() : closeMenu(false);
+      trigger.onkeydown = event => { if (event.key === 'Escape' && !menu.classList.contains('hidden')) closeMenu(true); };
+      for (const value of ['dark', 'light']) {
+        const option = h('button', 'theme-picker-option', value === 'dark' ? 'Dark' : 'Light');
+        option.type = 'button'; option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(value === currentTheme));
+        option.classList.toggle('selected', value === currentTheme);
+        option.onclick = () => setTheme(value); options.set(value, option); menu.append(option);
+      }
+      picker.append(trigger, menu); row.append(label, picker); body.append(row);
+    } else {
+      const row = h('label', 'setting-row', 'Theme'), select = document.createElement('select'); select.setAttribute('aria-label', 'Theme');
+      for (const value of ['dark', 'light']) { const option = h('option', '', value === 'dark' ? 'Dark' : 'Light'); option.value = value; select.append(option); } select.value = settingsState.theme; select.onchange = () => updatePreference('theme', select.value); row.append(select); body.append(row);
+    }
   } else if (section === 'Updates & About') {
     intro(`DROPLY ${settingsState.version || ''} · Share files with your friends.`);
     if (window.DroplyWeb) {
