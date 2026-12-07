@@ -99,6 +99,24 @@ html:not(.droply-android):not(.droply-web) .profile-device,html:not(.droply-andr
 #settingsContent[data-section="Profile"]>.settings-actions button{font-size:16px;padding:16px 24px;border:1px solid var(--line);border-radius:16px}
 #settingsContent[data-section="Profile"]>.settings-code{max-width:420px;margin:28px auto 0;text-align:left}
 #settingsContent[data-section="Profile"] .settings-code .codebox{max-width:none}
+/* Keep the desktop identity page fully visible in typical app windows. */
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"]{
+  box-sizing:border-box;padding:10px 20px 8px;overflow:hidden;
+}
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"] h3{margin:0 0 4px}
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"]>.intro{margin:0 0 8px;line-height:1.4}
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"] .profile-hero{
+  gap:8px;margin:8px auto 10px;
+}
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"] .profile-hero .profile-hero-avatar{
+  width:clamp(88px,14vh,116px);height:clamp(88px,14vh,116px);border-radius:24px;font-size:46px;
+}
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"] .profile-hero-name{font-size:25px}
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"] .profile-device,
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"] .profile-connection{font-size:13px;padding:6px 12px}
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"]>.settings-actions{margin:8px auto}
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"]>.settings-actions button{font-size:14px;padding:10px 16px;border-radius:12px}
+html:not(.droply-android):not(.droply-web) #settingsContent[data-section="Profile"]>.settings-code{max-width:420px;margin:8px auto 0}
 @media(prefers-reduced-motion:reduce){.wordmark>span{animation:none;opacity:1}}
 .rail .fr .dot{left:auto;right:-1px}
 .friend-hover{position:fixed;z-index:100;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);padding:14px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.22);pointer-events:none;text-align:left}

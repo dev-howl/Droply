@@ -1,6 +1,6 @@
 {
   "name": "droply",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Peer-to-peer file and folder sharing for macOS, Windows, and Android.",
   "main": "main.js",
   "author": "Droply",

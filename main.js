@@ -371,7 +371,7 @@ function start() {
     await showMainWindow();
     toUI('menu-bar-action', section);
   }
-  let availableUpdate = null, updateNotice;
+  let availableUpdate = null;
   function refreshMacMenu() {
     if (!isMac || !tray) return;
     tray.setContextMenu(Menu.buildFromTemplate([
@@ -418,34 +418,13 @@ function start() {
   const updates = require('./updater').createUpdater({
     app, platform: process.platform,
     showDialog: async options => {
-      if (!win || win.isDestroyed()) return dialog.showMessageBox(options);
-      // Native update confirmation works even if a hidden renderer misses IPC.
-      // Never allow closing/Escape to count as consent to install.
-      const buttons = options.buttons || ['OK'];
-      if (buttons.includes('Update')) {
-        await showMainWindow();
-        return dialog.showMessageBox(win, { ...options, buttons, defaultId: 0, cancelId: buttons.indexOf('Later'), noLink: true });
-      }
+      if (!win || win.isDestroyed()) return { response: (options.buttons || ['OK']).indexOf('Later') >= 0 ? (options.buttons || ['OK']).indexOf('Later') : 0 };
       await showMainWindow();
       return showAppDialog(options);
     },
     onAvailable: info => {
       availableUpdate = info;
       if (isMac) refreshMacMenu();
-      if (updateNotice) { try { updateNotice.close(); } catch {} updateNotice = null; }
-      if (!info || !Notification.isSupported()) return;
-      try {
-        const notice = new Notification({
-          title: 'Droply update available',
-          body: 'Version ' + info.version + (info.eligible ? ' is ready. Open Droply to update.' : ' is available. Open Droply for details.'),
-          silent: true
-        });
-        updateNotice = notice;
-        notice.on('click', () => { void showMainWindow(); });
-        notice.on('failed', (_event, error) => log('update desktop notification failed', error));
-        notice.on('close', () => { if (updateNotice === notice) updateNotice = null; });
-        notice.show();
-      } catch (error) { log('update desktop notification unavailable', error); }
     },
     onStatus: status => {
       toUI('update-status', status);
