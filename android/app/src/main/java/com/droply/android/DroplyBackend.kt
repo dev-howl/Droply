@@ -503,7 +503,7 @@ class DroplyBackend(val activity: MainActivity, private val webView: WebView) {
     fun checkUpdates() = openExternal("https://github.com/dev-howl/Droply/releases")
 
     fun copyDiagnostics() {
-        val details = "DROPLY Android ${BuildConfig.VERSION_NAME}\nOS: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nDevice mode: $deviceMode\nTheme: ${settings().optString("theme")}\nConnection: $accessState"
+        val details = "Droply Android ${BuildConfig.VERSION_NAME}\nOS: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nDevice mode: $deviceMode\nTheme: ${settings().optString("theme")}\nConnection: $accessState"
         copy(details)
     }
 
@@ -531,7 +531,7 @@ class DroplyBackend(val activity: MainActivity, private val webView: WebView) {
             val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(activity, channelId) else @Suppress("DEPRECATION") Notification.Builder(activity)
             val open = Intent(activity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val tap = PendingIntent.getActivity(activity, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val notification = builder.setSmallIcon(R.drawable.ic_droply).setContentTitle("DROPLY").setContentText(body.take(160)).setContentIntent(tap).setAutoCancel(true).build()
+            val notification = builder.setSmallIcon(R.drawable.ic_droply).setContentTitle("Droply").setContentText(body.take(160)).setContentIntent(tap).setAutoCancel(true).build()
             val id = (System.nanoTime() and 0x7fffffff).toInt()
             try { manager.notify(id, notification) } catch (_: SecurityException) { }
         }
@@ -629,10 +629,10 @@ class DroplyBackend(val activity: MainActivity, private val webView: WebView) {
             val selectedTree = uri ?: prefs.getString("download_tree", null)?.let(Uri::parse)
             if (selectedTree != null) {
                 var tree = DocumentFile.fromTreeUri(activity, selectedTree) ?: run { resolve(callbackId, false, null); return }
-                if (folderTransfer) tree = uniqueDirectory(tree, "DROPLY transfer") ?: run { resolve(callbackId, false, null); return }
+                if (folderTransfer) tree = uniqueDirectory(tree, "Droply transfer") ?: run { resolve(callbackId, false, null); return }
                 root = tree
             } else {
-                relativeRoot = if (folderTransfer) uniqueMediaDirectory("Download/Droply", "DROPLY transfer") else "Download/Droply"
+                relativeRoot = if (folderTransfer) uniqueMediaDirectory("Download/Droply", "Droply transfer") else "Download/Droply"
             }
             prepared[tid] = PreparedReceive(files, uri, root, relativeRoot)
             prepareCount = prepared.size + pendingReceive.size
@@ -665,7 +665,7 @@ class DroplyBackend(val activity: MainActivity, private val webView: WebView) {
                 visit(root, "", 0)
                 if (collected.isEmpty()) throw IllegalArgumentException("This folder has no files")
                 val total = collected.sumOf { it.optLong("size") }
-                if (total > maxTransferBytes) throw IllegalArgumentException("These files exceed DROPLY’s safe transfer limits")
+                if (total > maxTransferBytes) throw IllegalArgumentException("These files exceed Droply’s safe transfer limits")
                 collected.forEach(rows::put)
                 val script = "window.__droplyAndroidFolder(${JSONObject.quote(rows.toString())})"
                 activity.runOnUiThread { webView.evaluateJavascript(script, null) }

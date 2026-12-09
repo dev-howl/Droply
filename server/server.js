@@ -28,7 +28,7 @@ function createServer(options={}){
     if(origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
     if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store'});return res.end();}
    }
-   if(req.method==='GET'&&route==='/')return json(res,200,{service:'DROPLY signaling',protocol:2});
+   if(req.method==='GET'&&route==='/')return json(res,200,{service:'Droply signaling',protocol:2});
    if(store?.ready)await store.ready;
    if(req.method==='GET'&&route==='/health')return json(res,store?200:503,{ready:!!store});
    if(req.method==='GET'&&route==='/auth/status')return json(res,200,{protocol:2,enrollment:!!store&&admin.length>=32,automaticRegistration:!!store});
@@ -113,4 +113,4 @@ function createServer(options={}){
  return {server:srv,store,users,close:async()=>{clearInterval(heartbeat);for(const ws of wss.clients)ws.terminate();await new Promise(resolve=>wss.close(resolve));if(srv.listening)await new Promise(resolve=>srv.close(resolve));await store?.close?.();}};
 }
 module.exports={createServer};
-if(require.main===module){(async()=>{try{const instance=createServer();if(instance.store?.ready)await instance.store.ready;instance.server.listen(process.env.PORT||8080,()=>console.log('DROPLY signaling ready; enrollment storage: '+!!instance.store+'; authenticated devices only'));const stop=()=>instance.close().then(()=>process.exit(0));process.on('SIGTERM',stop);process.on('SIGINT',stop);}catch{console.error('Cannot open authentication storage. Restore storage or correct configuration; identities were not reset.');process.exit(1);}})();}
+if(require.main===module){(async()=>{try{const instance=createServer();if(instance.store?.ready)await instance.store.ready;instance.server.listen(process.env.PORT||8080,()=>console.log('Droply signaling ready; enrollment storage: '+!!instance.store+'; authenticated devices only'));const stop=()=>instance.close().then(()=>process.exit(0));process.on('SIGTERM',stop);process.on('SIGINT',stop);}catch{console.error('Cannot open authentication storage. Restore storage or correct configuration; identities were not reset.');process.exit(1);}})();}

@@ -96,7 +96,7 @@ test('the shared title bar uses right-aligned branding and reserves space for Wi
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
   const web = await readFile(webCss, 'utf8');
   const android = await readFile(new URL('../../android/app/src/main/web/android.css', import.meta.url), 'utf8');
-  assert.match(html, /<div id="titlebar">droply<div id="windowControls"/);
+  assert.match(html, /<div id="titlebar">Droply<div id="windowControls"/);
   assert.match(html, /#titlebar\{[^}]*justify-content:flex-end;[^}]*padding-right:calc\(24px \+ env\(safe-area-inset-right,0px\)\)/);
   assert.match(html, /body\.rightWindowControls #titlebar\{padding-right:162px\}/);
   assert.doesNotMatch(html, /Droply · Transfers/);

@@ -229,7 +229,7 @@ html[data-theme=light] body.rightWindowControls #titlebar::after{right:138px}
 </style>
 </head>
 <body>
-<div id="titlebar">droply<div id="windowControls" class="hidden" aria-label="Window controls"><button type="button" id="minimizeWindowBtn" class="win-control" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 6h8"/></svg></button><button type="button" id="maximizeWindowBtn" class="win-control" title="Maximize" aria-label="Maximize"><svg id="maximizeWindowIcon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><rect x="2.5" y="2.5" width="7" height="7"/></svg><svg id="restoreWindowIcon" class="hidden" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="M4 2.5h5.5v5.5M2.5 4v5.5H8"/></svg></button><button type="button" id="closeWindowBtn" class="win-control" title="Close" aria-label="Close"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="m3 3 6 6M9 3 3 9"/></svg></button></div></div>
+<div id="titlebar">Droply<div id="windowControls" class="hidden" aria-label="Window controls"><button type="button" id="minimizeWindowBtn" class="win-control" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 6h8"/></svg></button><button type="button" id="maximizeWindowBtn" class="win-control" title="Maximize" aria-label="Maximize"><svg id="maximizeWindowIcon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><rect x="2.5" y="2.5" width="7" height="7"/></svg><svg id="restoreWindowIcon" class="hidden" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="M4 2.5h5.5v5.5M2.5 4v5.5H8"/></svg></button><button type="button" id="closeWindowBtn" class="win-control" title="Close" aria-label="Close"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1"><path d="m3 3 6 6M9 3 3 9"/></svg></button></div></div>
 <div id="tl"></div><div id="br"></div>
 <div id="appDialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle"><div class="box"><h2 id="appDialogTitle">Droply</h2><p id="appDialogText"></p><div class="btns" id="appDialogButtons"></div></div></div>
 
@@ -294,7 +294,7 @@ html[data-theme=light] body.rightWindowControls #titlebar::after{right:138px}
 
 <main>
   <div class="head">
-    <div><h1 class="wordmark" aria-label="droply">droply<span aria-hidden="true">.</span></h1><p>Pick a person. Drop a file. Done.</p></div>
+    <div><h1 class="wordmark" aria-label="Droply">Droply<span aria-hidden="true">.</span></h1><p>Pick a person. Drop a file. Done.</p></div>
     <div id="status"><i></i><span>Connecting…</span></div>
   </div>
   <svg class="packetDefs" aria-hidden="true"><symbol id="filePacketIcon" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 1.75h6l4 4V18a.75.75 0 0 1-.75.75h-9.5A.75.75 0 0 1 2 18V2.5a.75.75 0 0 1 .75-.75Z"/><path d="M9 2v4h4M5 10h5M5 13h6"/></symbol></svg>
@@ -1032,7 +1032,7 @@ async function sendFiles(files) {
   if (!peer) return toast(isFriend(sel) ? 'Your friend is offline' : 'Pick a person first');
   if (!ws || ws.readyState !== 1) return toast('Not connected to the server');
   if (!files.length) return;
-  if (!validFiles(files.map(f => ({ name: fileName(f), size: f.size })))) return toast('These files exceed DROPLY’s safe transfer limits');
+  if (!validFiles(files.map(f => ({ name: fileName(f), size: f.size })))) return toast('These files exceed Droply’s safe transfer limits');
   const tid = crypto.randomUUID();
   const s = sess[tid] = { tid, peerId: peer.id, peerName: peer.name, files, dir: 'out', q: Promise.resolve(), sent: 0, acked: 0, total: files.reduce((a, f) => a + f.size, 0) || 1 };
   $('#pair').classList.remove('flow-error'); syncTransferFlow();
@@ -1237,7 +1237,7 @@ function onSig(from, d) {
 }
 async function handle(s, d) {
   if (d.t === 'rej') return s.dir === 'out' && !s.pc ? fail(s, 'Declined') : undefined;
-  if (d.t === 'acc') { if (s.dir !== 'out' || s.pc) return; if (s.files.some(f => fileName(f).includes('/')) && !(d.v >= 3)) return fail(s, 'Your friend needs DROPLY 2.6 or newer for folders', 'error', true); s.win = d.v >= 2; clearTimeout(s.timer); row(s.tid, { msg: 'Connecting…', state: 'sending' }); return startSender(s); }
+  if (d.t === 'acc') { if (s.dir !== 'out' || s.pc) return; if (s.files.some(f => fileName(f).includes('/')) && !(d.v >= 3)) return fail(s, 'Your friend needs Droply 2.6 or newer for folders', 'error', true); s.win = d.v >= 2; clearTimeout(s.timer); row(s.tid, { msg: 'Connecting…', state: 'sending' }); return startSender(s); }
   if (d.t === 'offer') {
     if (s.dir !== 'in' || s.pc) return;
     const pc = makePc(s); pc.ondatachannel = e => {

@@ -44,7 +44,7 @@ const startup = asar.extractFile(archive, 'main.js').toString('utf8');
 const html = asar.extractFile(archive, 'index.html').toString('utf8');
 assert.ok(startup.includes("process.argv.includes('--diagnose-startup')") && startup.length > 10000,
   'Startup code missing or incomplete in universal preview');
-assert.ok(html.includes('DROPLY') && html.length > 30000,
+assert.ok(html.includes('Droply') && html.length > 30000,
   'App UI is missing or incomplete in universal preview');
 const metadata = JSON.parse(asar.extractFile(archive, 'package.json').toString('utf8'));
 assert.equal(metadata.name, 'droply-universal-test', 'Preview app name must be isolated');

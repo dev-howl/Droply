@@ -6,7 +6,7 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
   now = Date.now, pollMs = 5 * 60 * 1000, remindMs = 4 * 60 * 60 * 1000 }) {
   let updater, running = false, ready = false, approved = false, installing = false, version = '', installTimer, retryTimer;
   let lastCheck = -Infinity, announcedVersion = '', deferredVersion = '', deferredUntil = 0, started = false;
-  const message = (message, detail = '', buttons = ['OK']) => showDialog({ title: 'DROPLY updates', message, detail, buttons });
+  const message = (message, detail = '', buttons = ['OK']) => showDialog({ title: 'Droply updates', message, detail, buttons });
   function snooze() { deferredVersion = version; deferredUntil = now() + remindMs; }
   function announce(next, eligible) {
     if (announcedVersion === next) return;
@@ -108,7 +108,7 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
         if (!manual && deferredVersion === version && now() < deferredUntil) return;
         const eligibility = await canInstall();
         if (!eligibility.ok) return await unavailable(eligibility.reason, manual);
-        const choice = await message(`DROPLY ${version} is ready`, 'Update now? Droply will install and reopen automatically after any active transfers finish.', ['Update', 'Later']);
+        const choice = await message(`Droply ${version} is ready`, 'Update now? Droply will install and reopen automatically after any active transfers finish.', ['Update', 'Later']);
         if (choice.response !== 0) { snooze(); return; }
         approved = true;
         return await install();
@@ -116,7 +116,7 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
       const result = await updater.checkForUpdates();
       if (!result || !result.isUpdateAvailable) {
         if (announcedVersion) { announcedVersion = ''; onAvailable(null); }
-        if (manual) await message('DROPLY is up to date.', `Current version: ${app.getVersion()}`);
+        if (manual) await message('Droply is up to date.', `Current version: ${app.getVersion()}`);
         return;
       }
       version = result.updateInfo.version;
@@ -125,7 +125,7 @@ function createUpdater({ app, platform = process.platform, showDialog, getUpdate
       log('update available', version, eligibility.ok ? 'eligible' : 'blocked');
       if (!eligibility.ok) return await unavailable(eligibility.reason, manual);
       if (!manual && deferredVersion === version && now() < deferredUntil) return;
-      const choice = await message(`DROPLY ${version} is available`, 'Droply will download and install the update, then reopen automatically. Any active transfers will finish first.', ['Update', 'Later']);
+      const choice = await message(`Droply ${version} is available`, 'Droply will download and install the update, then reopen automatically. Any active transfers will finish first.', ['Update', 'Later']);
       if (choice.response !== 0) { snooze(); return; }
       approved = true;
       onStatus({ text: 'Downloading update…', percent: 0, phase: 'downloading' });

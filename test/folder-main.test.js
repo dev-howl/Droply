@@ -9,7 +9,7 @@ test('accepted folder transfer saves nested files and durable history through ma
  await tick(50);
  const saved=h.sent.find(([ch,d])=>ch==='saved'&&d.tid==='nested');assert(saved);
  assert.equal(fs.readFileSync(saved[1].path,'utf8'),'folder payload');
- assert(saved[1].path.startsWith(path.join(dl,'DROPLY transfer','Photos','Trip')));
+ assert(saved[1].path.startsWith(path.join(dl,'Droply transfer','Photos','Trip')));
  const history=await h.handle['get-history'](ev);assert.equal(history[0].path,saved[1].path);
  await h.handle['finish-receive'](ev,'nested');
 });

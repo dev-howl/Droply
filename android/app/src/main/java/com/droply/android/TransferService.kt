@@ -32,8 +32,8 @@ class TransferService : Service() {
             .setContentIntent(PendingIntent.getActivity(this, 0,
                 Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            .setContentTitle("DROPLY transfer in progress")
-            .setContentText("Keep DROPLY open to finish sending or receiving files.")
+            .setContentTitle("Droply transfer in progress")
+            .setContentText("Keep Droply open to finish sending or receiving files.")
             .setOngoing(true)
             .build()
         startForeground(NOTIFICATION_ID, notification)

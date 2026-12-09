@@ -44,7 +44,7 @@ const main = asar.extractFile(archive, 'main.js').toString('utf8');
 const html = asar.extractFile(archive, 'index.html').toString('utf8');
 assert.ok(main.length > 10000 && main.includes("process.argv.includes('--diagnose-startup')"),
   'Production startup code is missing or incomplete');
-assert.ok(html.length > 30000 && html.includes('DROPLY'),
+assert.ok(html.length > 30000 && html.includes('Droply'),
   'Production user interface is missing or incomplete');
 const metadata = JSON.parse(asar.extractFile(archive, 'package.json').toString('utf8'));
 assert.equal(metadata.name, 'droply', 'Must preserve existing app data directory');

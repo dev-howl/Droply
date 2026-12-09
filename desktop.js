@@ -45,7 +45,7 @@ function createDesktop({ app, ipcMain, dialog, shell, clipboard, fromUI, toUI, w
     let root = null;
     if (names.some(n => typeof n === 'string' && n.includes('/'))) {
       for (const n of names) if (typeof n !== 'string' || n.split('/').some(p => !p || p === '.' || p === '..' || p.includes('\\'))) throw Error('Invalid folder path');
-      for (let i = 0; i < 1000; i++) { const candidate = path.join(dir, i ? `DROPLY transfer (${i})` : 'DROPLY transfer'); try { fs.mkdirSync(candidate); root = candidate; break; } catch (e) { if (e.code !== 'EEXIST') throw e; } }
+      for (let i = 0; i < 1000; i++) { const candidate = path.join(dir, i ? `Droply transfer (${i})` : 'Droply transfer'); try { fs.mkdirSync(candidate); root = candidate; break; } catch (e) { if (e.code !== 'EEXIST') throw e; } }
       if (!root) throw Error('Cannot create transfer folder');
     }
     destinations.set(tid, { dir, root, files: files.map(f => ({ name: f.name, size: f.size })), next: 0, started: 0n }); return true;
@@ -58,7 +58,7 @@ function createDesktop({ app, ipcMain, dialog, shell, clipboard, fromUI, toUI, w
   handle('history-file', (id, reveal) => { const item = history.find(h => h.id === id); if (!item || !item.path) return; return reveal ? shell.showItemInFolder(item.path) : shell.openPath(item.path); });
   handle('open-github', () => shell.openExternal('https://github.com/dev-howl/Droply'));
   handle('open-log', () => { const p = path.join(app.getPath('userData'), 'droply.log'); fs.appendFileSync(p, ''); return shell.openPath(p); });
-  handle('copy-diagnostics', () => { clipboard.writeText(`DROPLY ${app.getVersion()}\nOS: ${process.platform} ${os.release()} ${process.arch}\nElectron: ${process.versions.electron}\nTheme: ${settings.theme}\nBackground mode: ${settings.tray}`); return true; });
+  handle('copy-diagnostics', () => { clipboard.writeText(`Droply ${app.getVersion()}\nOS: ${process.platform} ${os.release()} ${process.arch}\nElectron: ${process.versions.electron}\nTheme: ${settings.theme}\nBackground mode: ${settings.tray}`); return true; });
   return { settings, appearance, record, directory(tid) { return destinations.get(tid)?.dir || settings.downloadDir; }, target(tid, name, size) {
     const d = destinations.get(tid);
     const expected = d?.files[d.next];

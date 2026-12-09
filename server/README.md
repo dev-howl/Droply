@@ -1,4 +1,4 @@
-# DROPLY signaling server
+# Droply signaling server
 
 Droply 1.0.0 desktop clients connect automatically. Users share their device codes, add friends and approve incoming transfers; normal onboarding does not require an invitation or administrator.
 

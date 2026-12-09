@@ -1,4 +1,4 @@
-# DROPLY for Android
+# Droply for Android
 
 This is a separate Android app project. It hosts the existing Droply renderer in Android WebView and supplies an Android-only native bridge for encrypted device credentials, signaling, notifications, file selection and Downloads storage. The Windows and macOS Electron build does not include this directory.
 

@@ -182,7 +182,7 @@ ipcMain.on('notify', (e, kind, body) => {
   if (isMac && desktop.settings.sounds) void macSounds.play(kind);
   if (Notification.isSupported()) {
     const titles = { friend: 'Friend request', accepted: 'Friend request accepted', incoming: 'File transfer request', completed: 'File transfer finished' };
-    const notice = new Notification({ title: isMac ? titles[kind] : 'DROPLY', body: body.slice(0, 240), silent: true });
+    const notice = new Notification({ title: isMac ? titles[kind] : 'Droply', body: body.slice(0, 240), silent: true });
     if (isMac) notice.on('click', showMainWindow);
     notice.show();
   }
@@ -359,7 +359,7 @@ function start() {
       tray.setToolTip('Droply');
       if (isMac) refreshMacMenu();
       else {
-        tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open DROPLY', click: showMainWindow }, { label: 'Quit DROPLY', click: () => app.quit() }]));
+        tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open Droply', click: showMainWindow }, { label: 'Quit Droply', click: () => app.quit() }]));
         tray.on('double-click', showMainWindow); tray.on('click', showMainWindow);
       }
     } catch (e) {

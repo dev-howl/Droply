@@ -22,7 +22,7 @@ test('download destination dialog cancel refuses transfer',async()=>{
 });
 test('folder paths preserve nesting in exclusive transfer roots and reject traversal',async()=>{
  const f=fixture(); assert.equal(await f.call('prepare-receive','a',[{ name:'Photos/Trip/a.jpg',size:12 }]),true);
- const dest=f.desktop.target('a','Photos/Trip/a.jpg',12); assert.equal(dest.name,'a.jpg');assert(dest.dir.startsWith(path.join(f.dir,'DROPLY transfer')));
+ const dest=f.desktop.target('a','Photos/Trip/a.jpg',12); assert.equal(dest.name,'a.jpg');assert(dest.dir.startsWith(path.join(f.dir,'Droply transfer')));
  assert(fs.statSync(dest.dir).isDirectory());
  await f.call('prepare-receive','b',[{ name:'Photos/Trip/a.jpg',size:12 }]); assert.notEqual(f.desktop.target('b','Photos/Trip/a.jpg',12).dir,dest.dir);
  await assert.rejects(f.call('prepare-receive','bad',[{ name:'../outside.txt',size:12 }]));
@@ -36,6 +36,6 @@ test('history paths are only recorded by main process and capped',async()=>{
  await f.call('clear-history'); assert.deepEqual(await f.call('get-history'),[]);
 });
 test('diagnostics excludes identity and credentials; dev startup is rejected',async()=>{
- const f=fixture(); await f.call('copy-diagnostics');assert.match(f.copied[0],/DROPLY 2.6.0/);assert(!f.copied[0].includes('DRP-'));
+ const f=fixture(); await f.call('copy-diagnostics');assert.match(f.copied[0],/Droply 2.6.0/);assert(!f.copied[0].includes('DRP-'));
  await assert.rejects(f.call('save-settings',{launchAtStartup:true}));
 });
