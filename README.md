@@ -15,6 +15,10 @@
 
 ---
 
+<div align="center">
+  <img src="docs/screenshots/main-window.png" width="640" alt="Droply main window with a friend online and the Drop files to send area">
+</div>
+
 ## Features
 
 | | |
@@ -31,6 +35,20 @@
 1. Open Droply and choose a display name. You can add a profile photo.
 2. In **Add friend**, enter a device code or scan a QR code. Your friend accepts the request on their device.
 3. Select your friend and drop in a file or folder. Your friend approves the transfer and chooses where to save it.
+
+## Screenshots
+
+| Set up your profile | Add a friend |
+| --- | --- |
+| <img src="docs/screenshots/welcome-setup.png" width="420" alt="Welcome screen where you choose a username, add a photo and see your device code"> | <img src="docs/screenshots/add-friend.png" width="420" alt="Add a friend dialog with your device code, QR code options and a field for a friend's code"> |
+
+| Friend requests | Settings |
+| --- | --- |
+| <img src="docs/screenshots/friend-requests.png" width="420" alt="Friend requests panel with Received and Sent tabs"> | <img src="docs/screenshots/settings-profile.png" width="420" alt="Settings window on the Profile page"> |
+
+| Approve an incoming transfer | Transfer complete |
+| --- | --- |
+| <img src="docs/screenshots/incoming-transfer.png" width="420" alt="Incoming files prompt with Decline and Accept buttons"> | <img src="docs/screenshots/transfer-received.png" width="420" alt="Finished transfer showing Received and a Show in folder link"> |
 
 ## Downloads
 
